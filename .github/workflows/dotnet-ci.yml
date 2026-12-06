@@ -1,0 +1,45 @@
+name: .NET CI
+
+on:
+  push:
+    branches:
+      - main
+      - lab/devops-workflow
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Restore and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore pokaz-tiney-main/PokazTiney.slnx
+
+      - name: Build solution (Release)
+        run: dotnet build pokaz-tiney-main/PokazTiney.slnx --configuration Release --no-restore
+
+      - name: Run tests when test projects exist
+        shell: bash
+        run: |
+          mapfile -t test_projects < <(find . -type f \( -name '*Tests.csproj' -o -name '*Test.csproj' \) -not -path '*/bin/*' -not -path '*/obj/*' | sort)
+          if ((${#test_projects[@]} == 0)); then
+            echo "::notice::No test projects are present; test execution is skipped."
+            exit 0
+          fi
+          for project in "${test_projects[@]}"; do
+            dotnet test "$project" --configuration Release --no-build
+          done
