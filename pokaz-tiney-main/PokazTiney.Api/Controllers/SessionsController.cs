@@ -75,6 +75,13 @@ public class SessionsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SessionDto>> CreateSession(CreateSessionDto dto, CancellationToken cancellationToken)
     {
+        var hall = dto.Hall.Trim();
+        var hallIsBooked = await _context.Sessions.AnyAsync(
+            s => s.Hall.ToLower() == hall.ToLower() && s.StartTime == dto.StartTime,
+            cancellationToken);
+        if (hallIsBooked)
+            return Conflict("У цьому залі вже є сеанс на цей час.");
+
         var movieExists = await _context.Movies.AnyAsync(m => m.Id == dto.MovieId, cancellationToken);
         if (!movieExists)
             return BadRequest($"Movie with id {dto.MovieId} does not exist.");
@@ -83,7 +90,7 @@ public class SessionsController : ControllerBase
         {
             MovieId = dto.MovieId,
             StartTime = dto.StartTime,
-            Hall = dto.Hall,
+            Hall = hall,
             Location = dto.Location.Trim(),
             Price = dto.Price
         };
@@ -116,13 +123,20 @@ public class SessionsController : ControllerBase
         if (session is null)
             return NotFound();
 
+        var hall = dto.Hall.Trim();
+        var hallIsBooked = await _context.Sessions.AnyAsync(
+            s => s.Id != id && s.Hall.ToLower() == hall.ToLower() && s.StartTime == dto.StartTime,
+            cancellationToken);
+        if (hallIsBooked)
+            return Conflict("У цьому залі вже є сеанс на цей час.");
+
         var movieExists = await _context.Movies.AnyAsync(m => m.Id == dto.MovieId, cancellationToken);
         if (!movieExists)
             return BadRequest($"Movie with id {dto.MovieId} does not exist.");
 
         session.MovieId = dto.MovieId;
         session.StartTime = dto.StartTime;
-        session.Hall = dto.Hall;
+        session.Hall = hall;
         session.Location = dto.Location.Trim();
         session.Price = dto.Price;
 
