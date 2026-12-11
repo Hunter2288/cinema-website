@@ -59,19 +59,9 @@ public class AuthController : ControllerBase
 
         var existing = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        if (existing is not null && existing.PasswordHash != "")
-            return Conflict("Користувач з таким email уже існує.");
-
+        // Guest accounts may own orders, so registration cannot claim an email without verification.
         if (existing is not null)
-        {
-            // гостьовий обліковий запис (квитки без реєстрації) перетворюється на повноцінний
-            existing.FirstName = first;
-            existing.LastName = last;
-            existing.Phone = phone ?? existing.Phone;
-            existing.PasswordHash = _hasher.HashPassword(existing, password);
-            await _context.SaveChangesAsync(cancellationToken);
-            return StatusCode(201, UserShape.From(existing));
-        }
+            return Conflict("Цей email уже використовується.");
 
         var user = new User
         {
