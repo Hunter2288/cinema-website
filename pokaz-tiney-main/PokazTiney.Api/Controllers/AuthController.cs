@@ -51,8 +51,8 @@ public class AuthController : ControllerBase
             return BadRequest("Введіть ім'я (мінімум 2 символи).");
         if (!EmailAddressValidator.IsValid(email))
             return BadRequest("Введіть коректний email.");
-        if (password.Length < 6)
-            return BadRequest("Пароль має містити щонайменше 6 символів.");
+        if (password.Length < 8)
+            return BadRequest("Пароль має містити щонайменше 8 символів.");
 
         var parts = name.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var first = parts[0];

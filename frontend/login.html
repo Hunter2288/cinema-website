@@ -94,7 +94,7 @@
         <div class="field"><input id="r-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
         <label class="l" for="r-pass">Пароль</label>
         <div class="field">
-          <input id="r-pass" type="password" placeholder="Введіть пароль (мінімум 6 символів)" autocomplete="new-password">
+          <input id="r-pass" type="password" minlength="8" placeholder="Введіть пароль (мінімум 8 символів)" autocomplete="new-password">
           <button type="button" class="eye" data-eye="r-pass" aria-label="Показати пароль"></button>
         </div>
         <label class="l" for="r-pass2">Підтвердіть пароль</label>
@@ -184,7 +184,7 @@ document.getElementById("register").onsubmit = e => {
   if (name.length < 2) { err.textContent = "Введіть ім'я та прізвище."; return; }
   if (phone && !phoneOk(phone)) { err.textContent = "Телефон у форматі +380 XX XXX XX XX."; return; }
   if (!emailOk(email)) { err.textContent = "Введіть коректний email."; return; }
-  if (password.length < 6) { err.textContent = "Пароль має містити щонайменше 6 символів."; return; }
+  if (password.length < 8) { err.textContent = "Пароль має містити щонайменше 8 символів."; return; }
   if (password !== document.getElementById("r-pass2").value) { err.textContent = "Паролі не збігаються."; return; }
   if (!document.getElementById("r-terms").checked) { err.textContent = "Підтвердьте згоду з умовами."; return; }
   submit(e.target, err, "/auth/register", { name, email, password, phone }, true);
