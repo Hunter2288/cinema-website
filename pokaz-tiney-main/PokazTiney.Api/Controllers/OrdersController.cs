@@ -13,12 +13,12 @@ public static class TicketHolds
     public const decimal FeeRate = 0.05m;
     public const int Rows = 5, SeatsPerRow = 8, VipRow = 5;
 
-    // неоплачені квитки без способу оплати звільняються через 10 хвилин
+    // Усі неоплачені бронювання звільняють місце через 10 хвилин незалежно від способу оплати.
     public static Task<int> ExpireAsync(AppDbContext db, CancellationToken ct)
     {
         var cutoff = DateTime.UtcNow.AddMinutes(-Minutes);
         return db.Tickets
-            .Where(t => t.Status == TicketStatus.Pending && t.PaymentMethod == null && t.CreatedAt < cutoff)
+            .Where(t => t.Status == TicketStatus.Pending && t.CreatedAt < cutoff)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, TicketStatus.Cancelled), ct);
     }
 
