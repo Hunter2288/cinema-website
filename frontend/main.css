@@ -112,6 +112,7 @@ header.top .wrap{display:flex;align-items:center;gap:26px;height:72px;max-width:
 .csub{color:var(--muted);font-size:.8rem}
 .gtags{display:flex;gap:8px;flex-wrap:wrap}
 .gtag{background:#23242c;color:#cfd1de;font-size:.72rem;padding:3px 12px;border-radius:99px}
+.film-tags{justify-content:center;margin-top:6px}
 .cbtns{display:flex;gap:8px;margin-top:auto;padding-top:6px}
 .cbtns .btn{flex:1;padding:8px 10px;font-size:.88rem}
 

@@ -107,6 +107,10 @@ function filmCard(m, soon) {
       </div>
     </div>
     <div class="name">${esc(m.title)}</div>
+    <div class="gtags film-tags">
+      ${genresOf(m).slice(0, 3).map(g => `<span class="gtag">${esc(g)}</span>`).join("")}
+      ${m.ageRating ? `<span class="gtag">${esc(m.ageRating)}</span>` : ""}
+    </div>
   </a>`;
 }
 
