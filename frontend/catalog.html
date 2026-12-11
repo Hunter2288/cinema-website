@@ -10,6 +10,7 @@
 <div id="header"></div>
 <main class="wrap">
   <div class="page-head"><a class="back" href="index.html" aria-label="На головну">‹</a><h1 id="ttl">Кінотеатр</h1></div>
+  <div class="catalog-filters" id="filters"></div>
   <div class="catalog" id="catalog"><p class="msg">Завантаження…</p></div>
 </main>
 <div id="footer"></div>
@@ -22,12 +23,44 @@ const q = (new URLSearchParams(location.search).get("q") || "").trim().toLowerCa
 const box = document.getElementById("catalog");
 if (q) document.getElementById("ttl").textContent = "Результати пошуку";
 
-api("/movies").then(all => {
-  const now = new Date();
-  const base = q ? all : all.filter(m => !m.releaseDate || new Date(m.releaseDate) <= now);
-  const list = base.filter(m => m.title.toLowerCase().includes(q));
-  box.innerHTML = list.length ? list.map(m => filmCard(m, false)).join("") : `<p class="msg">Нічого не знайдено.</p>`;
+const filters = document.getElementById("filters");
+const dateKey = value => {
+  const d = new Date(value);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
+  const genres = [...new Set(all.flatMap(genresOf))].sort((a, b) => a.localeCompare(b, "uk"));
+  filters.innerHTML = `
+    <label>Жанр
+      <select id="genre-filter"><option value="">Усі жанри</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select>
+    </label>
+    <label>Дата сеансу <input id="date-filter" type="date" min="${dateKey(new Date())}"></label>
+    <button id="reset-filters" class="btn dark" type="button">Скинути</button>`;
+
+  const genreFilter = document.getElementById("genre-filter");
+  const dateFilter = document.getElementById("date-filter");
+  const render = () => {
+    const now = new Date();
+    const list = all.filter(m => {
+      if (!q && m.releaseDate && new Date(m.releaseDate) > now) return false;
+      if (!m.title.toLowerCase().includes(q)) return false;
+      if (genreFilter.value && !genresOf(m).some(g => g.toLowerCase() === genreFilter.value.toLowerCase())) return false;
+      if (dateFilter.value && !sessions.some(s => s.movieId === m.id && new Date(s.startTime) > now && dateKey(s.startTime) === dateFilter.value)) return false;
+      return true;
+    });
+    box.innerHTML = list.length ? list.map(m => filmCard(m, false)).join("") : `<p class="msg">Нічого не знайдено.</p>`;
+  };
+
+  genreFilter.onchange = render;
+  dateFilter.onchange = render;
+  document.getElementById("reset-filters").onclick = () => {
+    genreFilter.value = "";
+    dateFilter.value = "";
+    render();
+  };
+  render();
 }).catch(e => showError(box, e));
 </script>
 </body>
-</html> 
+</html>
