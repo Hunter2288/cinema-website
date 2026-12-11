@@ -123,7 +123,12 @@ function draw() {
 
   $("seats").onclick = e => {
     const b = e.target.closest(".seat");
-    if (!b || b.disabled) return;
+    if (!b) return;
+    if (b.dataset.blocked === "true") {
+      toast(b.dataset.status === "Pending" ? "Місце вже заброньовано." : "Місце вже оплачено.");
+      return;
+    }
+    if (b.disabled) return;
     const code = b.dataset.s;
     selected.has(code) ? selected.delete(code) : selected.add(code);
     if (selected.size === 1 && !holdTimer) startHold();
@@ -193,7 +198,7 @@ function renderSeats() {
     const code = seatCode(r, i), vip = r === VIP_ROW, status = taken.get(code), blocked = status !== undefined, reserved = status === "Pending", off = vip !== vipOnly;
     const cls = ["seat", vip ? "vip" : "", reserved ? "reserved" : blocked ? "taken" : "", off && !blocked ? "dis" : "", selected.has(code) ? "sel" : ""].join(" ");
     const state = reserved ? ", заброньовано" : blocked ? ", оплачено" : "";
-    return `<button class="${cls}" data-s="${code}" ${blocked || off ? "disabled" : ""} aria-pressed="${selected.has(code)}"
+    return `<button class="${cls}" data-s="${code}" data-blocked="${blocked}" data-status="${status || ""}" ${off ? "disabled" : ""} aria-disabled="${blocked || off}" aria-pressed="${selected.has(code)}"
       aria-label="Ряд ${r}, місце ${i}${vip ? ", VIP" : ""}${state}">${blocked ? "×" : i}</button>`;
   };
   $("seats").innerHTML = Array.from({ length: ROWS_N }, (_, k) => k + 1).map(r => `
