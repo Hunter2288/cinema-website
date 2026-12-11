@@ -169,7 +169,8 @@ document.getElementById("login").onsubmit = e => {
   const email = document.getElementById("l-email").value.trim();
   const password = document.getElementById("l-pass").value;
   const err = document.getElementById("l-err");
-  if (!email || !password) { err.textContent = "Введіть email і пароль."; return; }
+  if (!email) { err.textContent = "Вкажіть e-mail."; return; }
+  if (!password) { err.textContent = "Вкажіть пароль."; return; }
   submit(e.target, err, "/auth/login", { email, password }, document.getElementById("remember").checked);
 };
 
