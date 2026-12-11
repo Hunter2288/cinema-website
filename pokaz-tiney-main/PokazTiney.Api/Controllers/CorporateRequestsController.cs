@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
 
@@ -58,7 +59,7 @@ public class CorporateRequestsController : ControllerBase
 
         if (name.Length < 2) return BadRequest("Введіть ім'я.");
         if (phone.Length < 10) return BadRequest("Введіть коректний номер телефону.");
-        if (!email.Contains('@') || email.Length < 5) return BadRequest("Введіть коректний email.");
+        if (!EmailAddressValidator.IsValid(email)) return BadRequest("Введіть коректний email.");
         if (dto.Guests < 1 || dto.Guests > 500) return BadRequest("Кількість гостей має бути від 1 до 500.");
         if (type != "cinema" && type != "restaurant" && type != "custom") return BadRequest("Оберіть локацію.");
         if (type == "custom" && string.IsNullOrWhiteSpace(dto.Address)) return BadRequest("Вкажіть адресу проведення.");

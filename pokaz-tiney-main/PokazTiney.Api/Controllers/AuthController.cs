@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
 
@@ -48,7 +49,7 @@ public class AuthController : ControllerBase
 
         if (name.Length < 2)
             return BadRequest("Введіть ім'я (мінімум 2 символи).");
-        if (!email.Contains('@') || email.Length < 5)
+        if (!EmailAddressValidator.IsValid(email))
             return BadRequest("Введіть коректний email.");
         if (password.Length < 6)
             return BadRequest("Пароль має містити щонайменше 6 символів.");

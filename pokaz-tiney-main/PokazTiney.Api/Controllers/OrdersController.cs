@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
 
@@ -124,7 +125,7 @@ public class OrdersController : ControllerBase
 
         var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
         var phone = dto.Phone?.Trim() ?? "";
-        if (!email.Contains('@') || email.Length < 5) return BadRequest("Введіть коректний email.");
+        if (!EmailAddressValidator.IsValid(email)) return BadRequest("Введіть коректний email.");
         if (phone.Length < 10) return BadRequest("Введіть коректний номер телефону.");
 
         var session = await _context.Sessions.FirstOrDefaultAsync(s => s.Id == dto.SessionId, ct);
