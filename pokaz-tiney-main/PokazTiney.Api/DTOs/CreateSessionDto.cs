@@ -13,6 +13,9 @@ public class CreateSessionDto
     [Required, MaxLength(50)]
     public string Hall { get; set; } = string.Empty;
 
+    [Required, MaxLength(100)]
+    public string Location { get; set; } = string.Empty;
+
     [Range(0, 10000)]
     public decimal Price { get; set; }
 }

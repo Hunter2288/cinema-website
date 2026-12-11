@@ -38,6 +38,7 @@ public class SessionsController : ControllerBase
                 MovieTitle = s.Movie.Title,
                 StartTime = s.StartTime,
                 Hall = s.Hall,
+                Location = s.Location,
                 Price = s.Price
             })
             .ToListAsync(cancellationToken);
@@ -59,6 +60,7 @@ public class SessionsController : ControllerBase
                 MovieTitle = s.Movie.Title,
                 StartTime = s.StartTime,
                 Hall = s.Hall,
+                Location = s.Location,
                 Price = s.Price
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -82,6 +84,7 @@ public class SessionsController : ControllerBase
             MovieId = dto.MovieId,
             StartTime = dto.StartTime,
             Hall = dto.Hall,
+            Location = dto.Location.Trim(),
             Price = dto.Price
         };
 
@@ -97,6 +100,7 @@ public class SessionsController : ControllerBase
             MovieTitle = movie.Title,
             StartTime = session.StartTime,
             Hall = session.Hall,
+            Location = session.Location,
             Price = session.Price
         };
 
@@ -119,6 +123,7 @@ public class SessionsController : ControllerBase
         session.MovieId = dto.MovieId;
         session.StartTime = dto.StartTime;
         session.Hall = dto.Hall;
+        session.Location = dto.Location.Trim();
         session.Price = dto.Price;
 
         await _context.SaveChangesAsync(cancellationToken);
