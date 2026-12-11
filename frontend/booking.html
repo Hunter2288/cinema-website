@@ -20,7 +20,7 @@ const qs = new URLSearchParams(location.search);
 const box = $("content");
 const HOLD_SEC = 600;
 const selected = new Set();
-let movie, sessions = [], session, taken = new Set(), type = "std", holdLeft = 0, holdTimer = null;
+let movie, sessions = [], session, taken = new Map(), type = "std", holdLeft = 0, holdTimer = null;
 
 const stdPrice = () => Number(session.price);
 const vipPrice = () => stdPrice() + VIP_EXTRA;
@@ -78,7 +78,8 @@ function draw() {
         <div id="seats"></div>
         <div class="legend">
           <span><i class="sw" style="background:#2a2b34"></i>Вільне</span>
-          <span><i class="sw" style="background:#15161d;border:1px solid #444"></i>Зайнято</span>
+          <span><i class="sw" style="background:#d69e2e"></i>Заброньовано</span>
+          <span><i class="sw" style="background:#15161d;border:1px solid #444"></i>Оплачено</span>
           <span><i class="sw" style="background:var(--red)"></i><span id="vipLeg">VIP</span></span>
           <span><i class="sw" style="background:#fff"></i>Ваш вибір</span>
         </div>
@@ -175,10 +176,10 @@ async function loadSession(s) {
   session = s;
   selected.clear();
   stopHold();
-  taken = new Set();
+  taken = new Map();
   try {
     const tickets = await api("/tickets?sessionId=" + s.id);
-    tickets.filter(t => !isCancelled(t.status)).forEach(t => taken.add(t.seatNumber));
+    tickets.filter(t => !isCancelled(t.status)).forEach(t => taken.set(t.seatNumber, t.status));
   } catch {}
   $("where").textContent = [s.location, s.hall].filter(Boolean).join(" · ");
   fillTypes();
@@ -189,10 +190,11 @@ async function loadSession(s) {
 function renderSeats() {
   const vipOnly = type === "vip";
   const seat = r => i => {
-    const code = seatCode(r, i), vip = r === VIP_ROW, t = taken.has(code), off = vip !== vipOnly;
-    const cls = ["seat", vip ? "vip" : "", t ? "taken" : "", off && !t ? "dis" : "", selected.has(code) ? "sel" : ""].join(" ");
-    return `<button class="${cls}" data-s="${code}" ${t || off ? "disabled" : ""} aria-pressed="${selected.has(code)}"
-      aria-label="Ряд ${r}, місце ${i}${vip ? ", VIP" : ""}${t ? ", зайнято" : ""}">${t ? "×" : i}</button>`;
+    const code = seatCode(r, i), vip = r === VIP_ROW, status = taken.get(code), blocked = status !== undefined, reserved = status === "Pending", off = vip !== vipOnly;
+    const cls = ["seat", vip ? "vip" : "", reserved ? "reserved" : blocked ? "taken" : "", off && !blocked ? "dis" : "", selected.has(code) ? "sel" : ""].join(" ");
+    const state = reserved ? ", заброньовано" : blocked ? ", оплачено" : "";
+    return `<button class="${cls}" data-s="${code}" ${blocked || off ? "disabled" : ""} aria-pressed="${selected.has(code)}"
+      aria-label="Ряд ${r}, місце ${i}${vip ? ", VIP" : ""}${state}">${blocked ? "×" : i}</button>`;
   };
   $("seats").innerHTML = Array.from({ length: ROWS_N }, (_, k) => k + 1).map(r => `
     <div class="srow"><b>${r}</b>

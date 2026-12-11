@@ -269,6 +269,7 @@ footer.big .copy{margin-top:34px;padding-top:22px;border-top:1px solid var(--red
 .seat:hover:not(:disabled):not(.sel){background:#3a3b46}
 .seat.vip{background:var(--red)}
 .seat.taken{background:#15161d;color:#666;cursor:not-allowed;font-weight:400}
+.seat.reserved{background:#d69e2e;color:#171717;cursor:not-allowed}
 .seat.dis{opacity:.28;cursor:not-allowed}
 .seat.sel{background:#fff;color:#000}
 .legend{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;margin-top:44px;color:#b9bbc9;font-size:.9rem}
