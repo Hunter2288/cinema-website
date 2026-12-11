@@ -183,7 +183,7 @@ async function loadSession(s) {
   stopHold();
   taken = new Map();
   try {
-    const tickets = await api("/tickets?sessionId=" + s.id);
+    const tickets = await api("/tickets/availability?sessionId=" + s.id);
     tickets.filter(t => !isCancelled(t.status)).forEach(t => taken.set(t.seatNumber, t.status));
   } catch {}
   $("where").textContent = [s.location, s.hall].filter(Boolean).join(" · ");

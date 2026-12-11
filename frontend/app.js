@@ -14,9 +14,15 @@ const USER_ID = USER ? USER.id : null;
 
 // ---------- запити ----------
 async function api(path, options) {
+  const token = USER && USER.accessToken;
+  const headers = {
+    ...(options && options.body ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options && options.headers ? options.headers : {}),
+  };
   const res = await fetch(API + path, {
     ...options,
-    headers: options && options.body ? { "Content-Type": "application/json" } : undefined,
+    headers,
   });
   if (!res.ok) {
     let detail = "";

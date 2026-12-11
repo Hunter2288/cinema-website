@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Security;
 using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
@@ -31,11 +32,13 @@ public static class UserShape
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly AccessTokenService _tokens;
     private readonly PasswordHasher<User> _hasher = new();
 
-    public AuthController(AppDbContext context)
+    public AuthController(AppDbContext context, AccessTokenService tokens)
     {
         _context = context;
+        _tokens = tokens;
     }
 
     // POST: api/auth/register
@@ -79,7 +82,7 @@ public class AuthController : ControllerBase
         _context.Users.Add(user);
         await _context.SaveChangesAsync(cancellationToken);
 
-        return StatusCode(201, UserShape.From(user));
+        return StatusCode(201, new { user = UserShape.From(user), accessToken = _tokens.Create(user) });
     }
 
     // POST: api/auth/login
@@ -104,6 +107,6 @@ public class AuthController : ControllerBase
             return Unauthorized("Невірний email або пароль.");
         }
 
-        return Ok(UserShape.From(user));
+        return Ok(new { user = UserShape.From(user), accessToken = _tokens.Create(user) });
     }
 }

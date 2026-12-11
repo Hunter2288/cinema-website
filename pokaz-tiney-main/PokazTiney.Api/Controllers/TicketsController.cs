@@ -1,11 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
+using PokazTiney.Api.Models;
 
 namespace PokazTiney.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class TicketsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -21,9 +25,13 @@ public class TicketsController : ControllerBase
     {
         await TicketHolds.ExpireAsync(_context, cancellationToken);
 
-        var query = _context.Tickets.AsNoTracking();
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+            return Unauthorized();
+        if (userId.HasValue && userId.Value != currentUserId)
+            return Forbid();
+
+        var query = _context.Tickets.AsNoTracking().Where(t => t.UserId == currentUserId);
         if (sessionId.HasValue) query = query.Where(t => t.SessionId == sessionId.Value);
-        if (userId.HasValue) query = query.Where(t => t.UserId == userId.Value);
 
         var list = await query
             .OrderByDescending(t => t.Id)
@@ -40,5 +48,21 @@ public class TicketsController : ControllerBase
             .ToListAsync(cancellationToken);
 
         return Ok(list);
+    }
+
+    // Public seat availability contains no ticket, order, or user identifiers.
+    [AllowAnonymous]
+    [HttpGet("availability")]
+    public async Task<IActionResult> GetAvailability([FromQuery] int? sessionId, CancellationToken cancellationToken)
+    {
+        await TicketHolds.ExpireAsync(_context, cancellationToken);
+
+        var query = _context.Tickets.AsNoTracking().Where(t => t.Status != TicketStatus.Cancelled);
+        if (sessionId.HasValue) query = query.Where(t => t.SessionId == sessionId.Value);
+
+        var availability = await query
+            .Select(t => new { t.SessionId, t.SeatNumber, Status = t.Status.ToString() })
+            .ToListAsync(cancellationToken);
+        return Ok(availability);
     }
 }
