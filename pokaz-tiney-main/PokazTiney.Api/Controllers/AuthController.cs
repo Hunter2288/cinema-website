@@ -62,7 +62,9 @@ public class AuthController : ControllerBase
 
         // Guest accounts may own orders, so registration cannot claim an email without verification.
         if (existing is not null)
-            return Conflict("Цей email уже використовується.");
+            return Conflict(existing.PasswordHash == ""
+                ? "Цей e-mail уже використовується для гостьового замовлення."
+                : "Цей e-mail уже зареєстровано.");
 
         var user = new User
         {
