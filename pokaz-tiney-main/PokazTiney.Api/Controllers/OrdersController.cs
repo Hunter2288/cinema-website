@@ -62,7 +62,7 @@ public class OrdersController : ControllerBase
 
         var sub = shown.Sum(t => t.Price);
         var disc = shown.Sum(t => t.Discount);
-        var fee = Math.Round((sub - disc) * TicketHolds.FeeRate, 0);
+        var fee = Math.Round((sub - disc) * TicketHolds.FeeRate, 0, MidpointRounding.AwayFromZero);
 
         var onSite = shown.Any(t => t.PaymentMethod == "onsite");
         var status = active.Count == 0 ? "Cancelled"
@@ -230,7 +230,7 @@ public class OrdersController : ControllerBase
             .ToListAsync(ct);
         if (tickets.Count == 0) return NotFound();
 
-        foreach (var t in tickets) t.Discount = Math.Round(t.Price * 0.10m, 0);
+        foreach (var t in tickets) t.Discount = Math.Round(t.Price * 0.10m, 0, MidpointRounding.AwayFromZero);
         await _context.SaveChangesAsync(ct);
         return Ok(await BuildAsync(number, ct));
     }
