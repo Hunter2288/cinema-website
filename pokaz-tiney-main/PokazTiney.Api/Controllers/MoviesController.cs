@@ -95,7 +95,12 @@ public class MoviesController : ControllerBase
             Description = dto.Description,
             Genre = dto.Genre,
             DurationMinutes = dto.DurationMinutes,
-            PosterUrl = dto.PosterUrl
+            PosterUrl = dto.PosterUrl,
+            Director = dto.Director,
+            AgeRating = dto.AgeRating,
+            TrailerUrl = dto.TrailerUrl,
+            ReleaseDate = dto.ReleaseDate,
+            Year = dto.Year
         };
 
         _context.Movies.Add(movie);
@@ -108,7 +113,12 @@ public class MoviesController : ControllerBase
             Description = movie.Description,
             Genre = movie.Genre,
             DurationMinutes = movie.DurationMinutes,
-            PosterUrl = movie.PosterUrl
+            PosterUrl = movie.PosterUrl,
+            Director = movie.Director,
+            AgeRating = movie.AgeRating,
+            TrailerUrl = movie.TrailerUrl,
+            ReleaseDate = movie.ReleaseDate,
+            Year = movie.Year
         };
 
         return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, result);
@@ -128,6 +138,11 @@ public class MoviesController : ControllerBase
         movie.Genre = dto.Genre;
         movie.DurationMinutes = dto.DurationMinutes;
         movie.PosterUrl = dto.PosterUrl;
+        movie.Director = dto.Director;
+        movie.AgeRating = dto.AgeRating;
+        movie.TrailerUrl = dto.TrailerUrl;
+        movie.ReleaseDate = dto.ReleaseDate;
+        movie.Year = dto.Year;
 
         await _context.SaveChangesAsync(cancellationToken);
 
