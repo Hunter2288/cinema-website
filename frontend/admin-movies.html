@@ -50,7 +50,7 @@
       <p id="admin-message" role="status" aria-live="polite"></p>
     </main>
   </div>
-  <dialog class="admin-dialog" id="movie-dialog">
+  <dialog class="admin-dialog" id="movie-dialog" aria-labelledby="dialog-title">
     <form id="movie-form">
       <div class="dialog-heading"><h2 id="dialog-title">Додати фільм</h2><button id="dialog-close" type="button" aria-label="Закрити">×</button></div>
       <div class="movie-form-grid">
@@ -76,7 +76,7 @@
       <div class="dialog-actions"><button class="admin-secondary" id="dialog-cancel" type="button">Скасувати</button><button class="admin-primary" type="submit">Зберегти</button></div>
     </form>
   </dialog>
-  <dialog class="admin-delete-dialog" id="delete-dialog">
+  <dialog class="admin-delete-dialog" id="delete-dialog" aria-labelledby="delete-title">
     <div class="delete-heading"><h2 id="delete-title"></h2><button id="delete-close" type="button" aria-label="Закрити">×</button></div>
     <p><b>Цю дію неможливо скасувати.</b></p>
     <p id="delete-session-impact" class="admin-muted"></p>
