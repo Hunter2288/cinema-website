@@ -10,6 +10,9 @@ using PokazTiney.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -50,6 +53,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("RequestManagers", policy => policy.RequireRole("Admin", "Manager"));
 });
 builder.Services.AddHostedService<TicketHoldExpirationService>();
+builder.Services.AddSingleton<ErrorRateMonitor>();
+builder.Services.AddHostedService<ErrorRateAlertService>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
 var isStaging = builder.Environment.IsStaging();
@@ -99,8 +104,24 @@ app.UseHttpsRedirection();
 app.UseCors();
 
 app.UseRouting();
+app.UseMiddleware<ErrorRateMonitoringMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", async (AppDbContext db, ILoggerFactory loggerFactory, CancellationToken ct) =>
+{
+    var logger = loggerFactory.CreateLogger("HealthCheck");
+    try
+    {
+        if (await db.Database.CanConnectAsync(ct))
+            return Results.Ok(new { status = "healthy", database = "healthy" });
+    }
+    catch (Exception exception)
+    {
+        logger.LogError("Database health check failed with {ErrorType}.", exception.GetType().Name);
+    }
+
+    return Results.Json(new { status = "unhealthy", database = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
 app.MapControllers();
 app.Run();
