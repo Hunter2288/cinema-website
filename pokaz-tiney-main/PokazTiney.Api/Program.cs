@@ -46,12 +46,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddAuthentication(AccessTokenAuthenticationHandler.SchemeName)
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>(
         AccessTokenAuthenticationHandler.SchemeName, _ => { });
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("AuthenticatedUsers", policy => policy.RequireAuthenticatedUser());
-    options.AddPolicy("Administrators", policy => policy.RequireRole("Admin"));
-    options.AddPolicy("RequestManagers", policy => policy.RequireRole("Admin", "Manager"));
-});
+builder.Services.AddPokazTineyAuthorization();
 builder.Services.AddHostedService<TicketHoldExpirationService>();
 builder.Services.AddSingleton<ErrorRateMonitor>();
 builder.Services.AddHostedService<ErrorRateAlertService>();
