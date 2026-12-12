@@ -151,6 +151,7 @@ function header(active) {
         </div>
         <a href="index.html#schedule">Розклад сеансів</a>
         <a href="index.html#soon">Незабаром у кіно</a>
+        ${USER && ["Manager", "Admin"].includes(USER.role) ? '<a href="manager.html">Заявки</a>' : ""}
       </nav>
       <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='catalog.html?q='+encodeURIComponent(this.q.value.trim())">
         <input name="q" placeholder="Пошук фільмів" aria-label="Пошук фільмів">
