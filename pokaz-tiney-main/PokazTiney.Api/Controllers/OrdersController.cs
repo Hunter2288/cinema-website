@@ -309,8 +309,16 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> Cancel(string number, [FromBody] CancelOrderRequest? dto, CancellationToken ct)
     {
         if (!await CanAccessOrderAsync(number, dto?.Email, ct)) return OrderAccessDenied();
-        var tickets = await _context.Tickets.Where(t => t.OrderNumber == number).ToListAsync(ct);
+        var tickets = await _context.Tickets
+            .Include(t => t.Session)
+            .Where(t => t.OrderNumber == number)
+            .ToListAsync(ct);
         if (tickets.Count == 0) return NotFound();
+        if (tickets.All(t => t.Status == TicketStatus.Cancelled)) return Conflict("Замовлення вже скасовано.");
+
+        var sessionStart = Utc(tickets[0].Session.StartTime);
+        if (sessionStart - DateTime.UtcNow < TimeSpan.FromHours(2))
+            return Conflict("Скасувати замовлення можна не пізніше ніж за 2 години до початку сеансу.");
 
         foreach (var t in tickets) t.Status = TicketStatus.Cancelled;
         await _context.SaveChangesAsync(ct);
