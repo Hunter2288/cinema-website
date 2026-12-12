@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Encodings.Web;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.DTOs;
 using PokazTiney.Api.Models;
@@ -15,10 +16,12 @@ public record MovieIdsRequest(List<int> MovieIds);
 public class MoviesController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IConfiguration _configuration;
 
-    public MoviesController(AppDbContext context)
+    public MoviesController(AppDbContext context, IConfiguration configuration)
     {
         _context = context;
+        _configuration = configuration;
     }
 
     // GET: api/movies
@@ -90,6 +93,40 @@ public class MoviesController : ControllerBase
             return NotFound();
 
         return Ok(movie);
+    }
+
+    [HttpGet("{id:int}/share")]
+    public async Task<IActionResult> Share(int id, CancellationToken ct)
+    {
+        var movie = await _context.Movies.AsNoTracking()
+            .Where(item => item.Id == id && item.PublicationStatus == "Published")
+            .Select(item => new { item.Title, item.Description, item.PosterUrl, item.BackdropUrl })
+            .FirstOrDefaultAsync(ct);
+        if (movie is null) return NotFound();
+
+        var frontendBaseUrl = (_configuration["Email:FrontendBaseUrl"] ?? "http://localhost:5500").TrimEnd('/');
+        var filmUrl = $"{frontendBaseUrl}/film.html?id={id}";
+        var imageUrl = movie.PosterUrl ?? movie.BackdropUrl;
+        if (!string.IsNullOrWhiteSpace(imageUrl)
+            && !Uri.TryCreate(imageUrl, UriKind.Absolute, out _))
+            imageUrl = new Uri(new Uri(frontendBaseUrl + "/"), imageUrl.TrimStart('/')).AbsoluteUri;
+
+        var nextSession = await _context.Sessions.AsNoTracking()
+            .Where(session => session.MovieId == id && session.StartTime > DateTime.UtcNow)
+            .OrderBy(session => session.StartTime)
+            .Select(session => (DateTime?)session.StartTime)
+            .FirstOrDefaultAsync(ct);
+        var description = movie.Description ?? string.Empty;
+        if (nextSession.HasValue)
+            description += $" Найближчий сеанс: {nextSession.Value:dd.MM.yyyy HH:mm}.";
+
+        var safeTitle = HtmlEncoder.Default.Encode(movie.Title);
+        var safeDescription = HtmlEncoder.Default.Encode(description);
+        var safeUrl = HtmlEncoder.Default.Encode(filmUrl);
+        var safeImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? "" : HtmlEncoder.Default.Encode(imageUrl);
+        var imageMeta = safeImageUrl.Length == 0 ? "" : $"<meta property=\"og:image\" content=\"{safeImageUrl}\"><meta name=\"twitter:image\" content=\"{safeImageUrl}\">";
+        var html = $"<!doctype html><html lang=\"uk\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{safeTitle} — Показ тіней</title><meta name=\"description\" content=\"{safeDescription}\"><meta property=\"og:type\" content=\"video.movie\"><meta property=\"og:title\" content=\"{safeTitle}\"><meta property=\"og:description\" content=\"{safeDescription}\"><meta property=\"og:url\" content=\"{safeUrl}\"><meta name=\"twitter:card\" content=\"summary_large_image\">{imageMeta}</head><body><p>Відкриваємо сторінку фільму… <a href=\"{safeUrl}\">Перейти до фільму</a></p><script>location.replace({System.Text.Json.JsonSerializer.Serialize(filmUrl)});</script></body></html>";
+        return Content(html, "text/html; charset=utf-8");
     }
 
     // GET: api/movies/admin?search=&genre=&status=&page=1&pageSize=10

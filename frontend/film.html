@@ -75,6 +75,7 @@ function draw(m) {
         <div class="actions">
           ${m.trailerUrl ? `<a class="btn dark" href="${esc(m.trailerUrl)}" target="_blank" rel="noopener">▶ Дивитись трейлер</a>` : ""}
           <a class="btn" href="booking.html?movie=${m.id}">Забронювати квиток</a>
+          <button class="btn ghost" id="share-movie" type="button">Поділитися</button>
         </div>
       </div>
     </div>
@@ -110,6 +111,19 @@ function draw(m) {
       </div>
       <div class="reviews" id="rlist"></div>
     </section>`;
+
+  $("share-movie").onclick = async () => {
+    const url = `${API}/movies/${m.id}/share`;
+    try {
+      if (navigator.share) await navigator.share({ title: m.title, text: m.description || "", url });
+      else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        toast("Посилання скопійовано.");
+      } else window.prompt("Скопіюйте посилання на фільм:", url);
+    } catch (error) {
+      if (error.name !== "AbortError") toast("Не вдалося поділитися посиланням.");
+    }
+  };
 
   $("dtabs").onclick = e => {
     const b = e.target.closest(".dtab");
