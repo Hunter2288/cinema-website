@@ -1,5 +1,6 @@
 header("films");footer();
 const $=id=>document.getElementById(id);
+const {applyAvailabilityFilter,getUpcomingSessions}=window.sessionAvailability;
 let allSessions=[],availability=[],selectedDate=new Date(),weekStart=monday(new Date());
 function dayStart(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
 function monday(d){const x=dayStart(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
@@ -8,7 +9,7 @@ function key(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"
 async function initialize(){
   try{
     const [sessions,occupied]=await Promise.all([api("/sessions"),api("/tickets/availability")]);
-    allSessions=sessions.filter(s=>new Date(s.startTime)>new Date());availability=occupied;
+    allSessions=getUpcomingSessions(sessions);availability=occupied;
     fillFilters();renderWeek();renderSessions();
   }catch(error){$("session-list").innerHTML=`<p class="msg err">Не вдалося завантажити розклад. ${esc(error.message)}</p>`;}
 }
@@ -27,8 +28,7 @@ function renderSessions(){
   const movie=$("filter-movie").value,location=$("filter-location").value,format=$("filter-format").value,onlyAvailable=$("only-available").checked;
   let list=allSessions.filter(s=>key(new Date(s.startTime))===selected);
   if(movie)list=list.filter(s=>s.movieTitle===movie);if(location)list=list.filter(s=>[s.hall,s.location].filter(Boolean).join(" · ")===location);if(format)list=list.filter(s=>s.movieFormat===format);
-  list=list.map(s=>({...s,free:Math.max(0,40-new Set(availability.filter(a=>a.sessionId===s.id).map(a=>a.seatNumber)).size)}));
-  if(onlyAvailable)list=list.filter(s=>s.free>0);
+  list=applyAvailabilityFilter(list,availability,onlyAvailable);
   list.sort((a,b)=>new Date(a.startTime)-new Date(b.startTime));$("session-count").textContent=`${list.length} ${list.length===1?"сеанс":list.length>1&&list.length<5?"сеанси":"сеансів"}`;
   if(!list.length){$("session-list").innerHTML='<div class="schedule-empty"><h3>Сеансів не знайдено</h3><p>Оберіть інший день або змініть фільтри.</p></div>';return;}
   $("session-list").innerHTML=list.map(s=>`<article class="session-card"><div class="session-time">${new Date(s.startTime).toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"})}</div><img class="session-poster" src="${esc(s.moviePosterUrl||"")}" alt="Постер: ${esc(s.movieTitle)}" loading="lazy" onerror="this.style.display='none'"><div class="session-info"><h3>${esc(s.movieTitle)}</h3><p>${esc(s.movieGenre||"Фільм")}${s.movieDurationMinutes?` · ${s.movieDurationMinutes} хв`:""}${s.movieAgeRating?` · ${esc(s.movieAgeRating)}`:""}</p><small>${esc(s.hall)} · ${esc(s.location)}</small><div class="session-availability${s.free<5?" low":""}">${s.free?`Вільних місць: ${s.free} із 40`:`Всі місця заброньовано`}</div></div><div class="session-purchase"><strong>від ${price(s.price)}</strong>${s.free?`<a class="btn" href="booking.html?session=${s.id}">Обрати місця</a>`:'<button class="btn" disabled>Недоступно</button>'}</div></article>`).join("");
