@@ -23,7 +23,7 @@ Before a real deployment can be configured, the team needs to select and documen
 - secure GitHub Environment secrets or provider-managed identity for deployment and runtime configuration;
 - a deployment trigger (for example, a reviewed merge to `main` or a manually approved deployment) and rollback procedure.
 
-To send manager decision emails, configure `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUsername`, `Email__SmtpPassword`, `Email__FromAddress`, and optionally `Email__EnableSsl` in the runtime secret store. The API returns `emailSent: false` and logs a warning when SMTP is not configured or delivery fails.
+To send manager decision and password reset emails, configure `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUsername`, `Email__SmtpPassword`, `Email__FromAddress`, and optionally `Email__EnableSsl` in the runtime secret store. Set `Email__FrontendBaseUrl` to the hosted frontend URL for password reset links. The manager API returns `emailSent: false` and logs a warning when SMTP is not configured or delivery fails.
 
 Store connection strings and credentials only in the hosting provider's secret store or GitHub Environment secrets. Do not expose SQL Server publicly or commit secrets to the repository.
 

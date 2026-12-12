@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
+        modelBuilder.Entity<User>().Property(u => u.PasswordResetTokenHash).HasMaxLength(64);
 
         modelBuilder.Entity<Ticket>()
             .HasIndex(t => new { t.SessionId, t.SeatNumber })

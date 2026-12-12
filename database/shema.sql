@@ -26,6 +26,9 @@ BEGIN
         AvatarUrl    NVARCHAR(MAX)  NULL,
         FailedLoginAttempts INT     NOT NULL CONSTRAINT DF_Users_FailedLoginAttempts DEFAULT 0,
         LockoutEnd   DATETIME2      NULL,
+        PasswordResetTokenHash NVARCHAR(64) NULL,
+        PasswordResetExpiresAt DATETIME2 NULL,
+        PasswordResetLastSentAt DATETIME2 NULL,
         CONSTRAINT CK_Users_Role CHECK ([Role] IN (0, 1, 2))
     );
     CREATE UNIQUE INDEX UX_Users_Email ON dbo.Users (Email);

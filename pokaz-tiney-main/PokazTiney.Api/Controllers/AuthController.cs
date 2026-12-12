@@ -1,15 +1,21 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
 using PokazTiney.Api.Security;
 using PokazTiney.Api.Validation;
+using PokazTiney.Api.Services;
 
 namespace PokazTiney.Api.Controllers;
 
 public record RegisterRequest(string Name, string Email, string Password, string? Phone);
 public record LoginRequest(string Email, string Password);
+public record ForgotPasswordRequest(string Email);
+public record ResetPasswordRequest(string Email, string Token, string NewPassword);
 
 public static class UserShape
 {
@@ -33,12 +39,16 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly AccessTokenService _tokens;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
     private readonly PasswordHasher<User> _hasher = new();
 
-    public AuthController(AppDbContext context, AccessTokenService tokens)
+    public AuthController(AppDbContext context, AccessTokenService tokens, IEmailSender emailSender, IConfiguration configuration)
     {
         _context = context;
         _tokens = tokens;
+        _emailSender = emailSender;
+        _configuration = configuration;
     }
 
     // POST: api/auth/register
@@ -137,5 +147,61 @@ public class AuthController : ControllerBase
         }
 
         return Ok(new { user = UserShape.From(user), accessToken = _tokens.Create(user) });
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest dto, CancellationToken ct)
+    {
+        const string response = "Якщо обліковий запис із таким email існує, на нього надіслано інструкцію.";
+        var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
+        if (!EmailAddressValidator.IsValid(email)) return Ok(response);
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email && u.PasswordHash != "", ct);
+        if (user is null) return Ok(response);
+
+        var now = DateTime.UtcNow;
+        if (user.PasswordResetLastSentAt.HasValue
+            && now - user.PasswordResetLastSentAt.Value < TimeSpan.FromSeconds(45))
+            return Ok(response);
+
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        user.PasswordResetTokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        user.PasswordResetExpiresAt = now.AddMinutes(30);
+        user.PasswordResetLastSentAt = now;
+        await _context.SaveChangesAsync(ct);
+
+        var baseUrl = _configuration["Email:FrontendBaseUrl"]?.TrimEnd('/') ?? "http://localhost:5500";
+        var resetUrl = $"{baseUrl}/reset-password.html?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}";
+        var safeUrl = HtmlEncoder.Default.Encode(resetUrl);
+        await _emailSender.SendAsync(email, "Відновлення пароля", $"<p>Щоб створити новий пароль, відкрийте посилання протягом 30 хвилин:</p><p><a href=\"{safeUrl}\">Відновити пароль</a></p>", ct);
+        return Ok(response);
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest dto, CancellationToken ct)
+    {
+        var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
+        var token = dto.Token?.Trim() ?? "";
+        var password = dto.NewPassword ?? "";
+        if (!EmailAddressValidator.IsValid(email) || password.Length < 8 || token.Length == 0)
+            return BadRequest("Посилання недійсне або термін його дії завершився.");
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        var suppliedHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        if (user?.PasswordResetTokenHash is null || !user.PasswordResetExpiresAt.HasValue
+            || user.PasswordResetExpiresAt.Value <= DateTime.UtcNow
+            || !CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(user.PasswordResetTokenHash), Encoding.ASCII.GetBytes(suppliedHash)))
+            return BadRequest("Посилання недійсне або термін його дії завершився.");
+
+        user.PasswordHash = _hasher.HashPassword(user, password);
+        user.FailedLoginAttempts = 0;
+        user.LockoutEnd = null;
+        user.PasswordResetTokenHash = null;
+        user.PasswordResetExpiresAt = null;
+        user.PasswordResetLastSentAt = null;
+        await _context.SaveChangesAsync(ct);
+        return Ok("Пароль змінено. Тепер увійдіть з новим паролем.");
     }
 }

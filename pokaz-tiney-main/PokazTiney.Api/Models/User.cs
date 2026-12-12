@@ -18,6 +18,9 @@ public class User
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockoutEnd { get; set; }
+    public string? PasswordResetTokenHash { get; set; }
+    public DateTime? PasswordResetExpiresAt { get; set; }
+    public DateTime? PasswordResetLastSentAt { get; set; }
 
     public string? Phone { get; set; }
     public DateTime? BirthDate { get; set; }
