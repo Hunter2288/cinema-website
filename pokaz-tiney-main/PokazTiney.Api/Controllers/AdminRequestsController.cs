@@ -9,6 +9,7 @@ using PokazTiney.Api.Models;
 namespace PokazTiney.Api.Controllers;
 
 public record RequestDecision(string? Reason);
+public record EquipmentAssignmentRequest(int? KitNumber);
 
 [ApiController]
 [Authorize(Roles = "Admin,Manager")]
@@ -67,6 +68,7 @@ public class AdminRequestsController : ControllerBase
                 desiredDate = r.DesiredDate,
                 guestsCount = r.GuestsCount,
                 status = r.Status.ToString(),
+                equipmentKitNumber = r.EquipmentKitNumber,
                 estimatedPrice = r.EstimatedPrice,
                 createdAt = r.CreatedAt
             }).ToListAsync(ct);
@@ -93,6 +95,7 @@ public class AdminRequestsController : ControllerBase
                 guestsCount = r.GuestsCount,
                 comment = r.Comment,
                 status = r.Status.ToString(),
+                equipmentKitNumber = r.EquipmentKitNumber,
                 movieId = r.MovieId,
                 estimatedPrice = r.EstimatedPrice,
                 createdAt = r.CreatedAt,
@@ -108,7 +111,46 @@ public class AdminRequestsController : ControllerBase
         return Ok(new { request.id, request.number, request.contactName, request.contactPhone, request.contactEmail,
             request.location, request.locationType, request.eventType, request.desiredDate, request.guestsCount,
             request.comment, request.status, request.movieId, movieTitle, request.estimatedPrice, request.createdAt,
-            request.history });
+            request.equipmentKitNumber, request.history });
+    }
+
+    [HttpGet("{id:int}/equipment")]
+    public async Task<IActionResult> EquipmentAvailability(int id, CancellationToken ct)
+    {
+        var request = await _context.CorporateRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (request is null) return NotFound();
+
+        var reservedKits = await _context.CorporateRequests.AsNoTracking()
+            .Where(r => r.Id != id && r.DesiredDate == request.DesiredDate
+                && r.Status != RequestStatus.Rejected && r.EquipmentKitNumber.HasValue)
+            .Select(r => r.EquipmentKitNumber!.Value).ToListAsync(ct);
+        return Ok(Enumerable.Range(1, 3).Select(n => new
+        {
+            kitNumber = n,
+            available = n == request.EquipmentKitNumber || !reservedKits.Contains(n),
+            assignedToThisRequest = n == request.EquipmentKitNumber
+        }));
+    }
+
+    [HttpPut("{id:int}/equipment")]
+    public async Task<IActionResult> AssignEquipment(int id, EquipmentAssignmentRequest assignment, CancellationToken ct)
+    {
+        if (assignment.KitNumber is < 1 or > 3) return BadRequest("Оберіть комплект обладнання від 1 до 3 або очистьте поле.");
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var request = await _context.CorporateRequests.FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (request is null) return NotFound();
+        if (request.Status == RequestStatus.Rejected) return Conflict("Відхиленій заявці не можна призначити обладнання.");
+
+        if (assignment.KitNumber.HasValue && await _context.CorporateRequests.AnyAsync(r =>
+                r.Id != id && r.DesiredDate == request.DesiredDate
+                && r.Status != RequestStatus.Rejected && r.EquipmentKitNumber == assignment.KitNumber, ct))
+            return Conflict("Цей комплект уже призначено іншій заявці на той самий час.");
+
+        request.EquipmentKitNumber = assignment.KitNumber;
+        await _context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return Ok(new { id = request.Id, equipmentKitNumber = request.EquipmentKitNumber });
     }
 
     [HttpPost("{id:int}/confirm")]
