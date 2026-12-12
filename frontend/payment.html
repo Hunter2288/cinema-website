@@ -13,6 +13,7 @@
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="payment-rules.js"></script>
 <script>
 header("films"); footer();
 
@@ -66,7 +67,8 @@ function draw() {
 
           <label class="f" style="margin-top:22px"><span>Електронна пошта для надсилання квитка</span>
             <input id="pemail" type="email" value="${esc(order.email || "")}" autocomplete="email"></label>
-          <label class="check" style="margin-top:20px"><input type="checkbox" id="agree"> Погоджуюсь з умовами оферти</label>
+          <label class="check" style="margin-top:20px"><input type="checkbox" id="agree-terms"> Погоджуюсь з умовами оферти</label>
+          <label class="check" style="margin-top:10px"><input type="checkbox" id="agree-data"> Погоджуюсь на обробку персональних даних</label>
           <p class="loc" style="margin-top:14px;font-size:.8rem">Це навчальна версія: оплата імітується, дані картки нікуди не надсилаються й не зберігаються.</p>
         </div>
       </div>
@@ -103,6 +105,9 @@ function draw() {
     sumUp();
   });
 
+  $("pemail").addEventListener("input", updatePayAvailability);
+  ["agree-terms", "agree-data"].forEach(id => $(id).addEventListener("change", updatePayAvailability));
+
   $("apply").onclick = async () => {
     try {
       order = await api(`/orders/${encodeURIComponent(num)}/promo`, { method: "POST", body: JSON.stringify({ code: $("promo").value, email: accessEmail || order.email }) });
@@ -124,6 +129,17 @@ function sumUp() {
     <div><span>Сервісний збір</span><b>${price(order.fee)}</b></div>`;
   $("due").textContent = price(order.total);
   $("pay").textContent = method === "onsite" ? "Підтвердити бронювання" : `Сплатити ${price(order.total)}`;
+  updatePayAvailability();
+}
+
+function updatePayAvailability() {
+  const payButton = $("pay");
+  if (!payButton) return;
+  payButton.disabled = !window.paymentRules.canSubmitPayment({
+    termsAccepted: $("agree-terms").checked,
+    dataProcessingAccepted: $("agree-data").checked,
+    emailValid: emailOk($("pemail").value.trim())
+  });
 }
 
 function startTimer() {
@@ -154,7 +170,7 @@ function cardOk() {
 
 async function pay() {
   const email = $("pemail").value.trim();
-  if (!$("agree").checked) { toast("Підтвердьте згоду з умовами оферти"); return; }
+  if (!$("agree-terms").checked || !$("agree-data").checked) { toast("Підтвердьте згоду з умовами та обробкою даних"); return; }
   if (!emailOk(email)) { toast("Введіть коректний email"); $("pemail").focus(); return; }
   if (method === "card" && !cardOk()) return;
 
