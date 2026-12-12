@@ -69,4 +69,41 @@ public class AdminRequestsController : ControllerBase
 
         return Ok(new { items = rows, page, pageSize, total, totalPages = (int)Math.Ceiling(total / (double)pageSize) });
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(int id, CancellationToken ct)
+    {
+        var request = await _context.CorporateRequests.AsNoTracking()
+            .Where(r => r.Id == id)
+            .Select(r => new
+            {
+                id = r.Id,
+                number = "ЗП-" + r.Id.ToString("D4"),
+                contactName = r.ContactName,
+                contactPhone = r.ContactPhone,
+                contactEmail = r.ContactEmail,
+                location = r.Location,
+                locationType = r.LocationType,
+                eventType = r.EventType,
+                desiredDate = r.DesiredDate,
+                guestsCount = r.GuestsCount,
+                comment = r.Comment,
+                status = r.Status.ToString(),
+                movieId = r.MovieId,
+                estimatedPrice = r.EstimatedPrice,
+                createdAt = r.CreatedAt,
+                history = r.StatusHistory.OrderByDescending(h => h.ChangedAt)
+                    .Select(h => new { previousStatus = h.PreviousStatus.HasValue ? h.PreviousStatus.Value.ToString() : null,
+                        status = h.Status.ToString(), reason = h.Reason, changedByUserId = h.ChangedByUserId, changedAt = h.ChangedAt })
+            }).FirstOrDefaultAsync(ct);
+
+        if (request is null) return NotFound();
+        var movieTitle = request.movieId.HasValue
+            ? await _context.Movies.Where(m => m.Id == request.movieId.Value).Select(m => m.Title).FirstOrDefaultAsync(ct)
+            : null;
+        return Ok(new { request.id, request.number, request.contactName, request.contactPhone, request.contactEmail,
+            request.location, request.locationType, request.eventType, request.desiredDate, request.guestsCount,
+            request.comment, request.status, request.movieId, movieTitle, request.estimatedPrice, request.createdAt,
+            request.history });
+    }
 }

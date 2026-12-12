@@ -150,6 +150,39 @@ namespace PokazTiney.Api.Migrations
                     b.ToTable("Movies");
                 });
 
+            modelBuilder.Entity("PokazTiney.Api.Models.RequestStatusHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RequestId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId");
+
+                    b.ToTable("RequestStatusHistory");
+                });
+
             modelBuilder.Entity("PokazTiney.Api.Models.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -325,6 +358,17 @@ namespace PokazTiney.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("PokazTiney.Api.Models.RequestStatusHistory", b =>
+                {
+                    b.HasOne("PokazTiney.Api.Models.CorporateRequest", "Request")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Request");
+                });
+
             modelBuilder.Entity("PokazTiney.Api.Models.Review", b =>
                 {
                     b.HasOne("PokazTiney.Api.Models.Movie", "Movie")
@@ -372,6 +416,11 @@ namespace PokazTiney.Api.Migrations
                     b.Navigation("Session");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PokazTiney.Api.Models.CorporateRequest", b =>
+                {
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Movie", b =>

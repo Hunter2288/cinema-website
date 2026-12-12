@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<CorporateRequest> CorporateRequests => Set<CorporateRequest>();
+    public DbSet<RequestStatusHistory> RequestStatusHistory => Set<RequestStatusHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
