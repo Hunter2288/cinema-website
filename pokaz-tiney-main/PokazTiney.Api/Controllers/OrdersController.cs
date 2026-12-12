@@ -19,11 +19,30 @@ public static class TicketHolds
     // Усі неоплачені бронювання звільняють місце через 10 хвилин незалежно від способу оплати.
     public static async Task<int> ExpireAsync(AppDbContext db, CancellationToken ct)
     {
-        var cutoff = DateTime.UtcNow.AddMinutes(-Minutes);
-        var expiredTickets = await db.Tickets
+        var now = DateTime.UtcNow;
+        var cutoff = now.AddMinutes(-Minutes);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var ticketIds = await db.Tickets.AsNoTracking()
             .Where(t => t.Status == TicketStatus.Pending && t.CreatedAt < cutoff)
+            .Select(t => t.Id).ToListAsync(ct);
+        if (ticketIds.Count > 0)
+        {
+            db.TicketStatusHistory.AddRange(ticketIds.Select(id => new TicketStatusHistory
+            {
+                TicketId = id,
+                PreviousStatus = TicketStatus.Pending,
+                Status = TicketStatus.Cancelled,
+                Reason = "Reservation hold expired after 10 minutes.",
+                ChangedAt = now
+            }));
+            await db.SaveChangesAsync(ct);
+        }
+
+        var expiredTickets = ticketIds.Count == 0 ? 0 : await db.Tickets
+            .Where(t => ticketIds.Contains(t.Id) && t.Status == TicketStatus.Pending)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, TicketStatus.Cancelled), ct);
-        var expiredHolds = await db.SeatHolds.Where(h => h.ExpiresAt <= DateTime.UtcNow).ExecuteDeleteAsync(ct);
+        var expiredHolds = await db.SeatHolds.Where(h => h.ExpiresAt <= now).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
         return expiredTickets + expiredHolds;
     }
 

@@ -348,6 +348,38 @@ namespace PokazTiney.Api.Migrations
                     b.ToTable("Tickets");
                 });
 
+            modelBuilder.Entity("PokazTiney.Api.Models.TicketStatusHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TicketId");
+
+                    b.ToTable("TicketStatusHistory");
+                });
+
             modelBuilder.Entity("PokazTiney.Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -470,6 +502,17 @@ namespace PokazTiney.Api.Migrations
                     b.Navigation("Session");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PokazTiney.Api.Models.TicketStatusHistory", b =>
+                {
+                    b.HasOne("PokazTiney.Api.Models.Ticket", "Ticket")
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ticket");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.CorporateRequest", b =>

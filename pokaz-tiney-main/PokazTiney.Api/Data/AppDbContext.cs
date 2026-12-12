@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<CorporateRequest> CorporateRequests => Set<CorporateRequest>();
     public DbSet<RequestStatusHistory> RequestStatusHistory => Set<RequestStatusHistory>();
     public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
+    public DbSet<TicketStatusHistory> TicketStatusHistory => Set<TicketStatusHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +40,9 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<SeatHold>().Property(h => h.HoldToken).HasMaxLength(36);
         modelBuilder.Entity<SeatHold>()
             .HasOne(h => h.Session).WithMany().HasForeignKey(h => h.SessionId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<TicketStatusHistory>()
+            .HasOne(h => h.Ticket).WithMany().HasForeignKey(h => h.TicketId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<TicketStatusHistory>().Property(h => h.Reason).HasMaxLength(500);
 
     }
 }
