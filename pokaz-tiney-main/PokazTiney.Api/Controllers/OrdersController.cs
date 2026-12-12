@@ -17,14 +17,17 @@ public static class TicketHolds
     public const decimal FeeRate = 0.05m;
     public const int Rows = 5, SeatsPerRow = 8, VipRow = 5;
 
+    public static DateTime ExpirationCutoff(DateTime now) => now.AddMinutes(-Minutes);
+    public static bool IsExpired(DateTime createdAt, DateTime now) => createdAt <= ExpirationCutoff(now);
+
     // Усі неоплачені бронювання звільняють місце через 10 хвилин незалежно від способу оплати.
     public static async Task<int> ExpireAsync(AppDbContext db, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
-        var cutoff = now.AddMinutes(-Minutes);
+        var cutoff = ExpirationCutoff(now);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var ticketIds = await db.Tickets.AsNoTracking()
-            .Where(t => t.Status == TicketStatus.Pending && t.CreatedAt < cutoff)
+            .Where(t => t.Status == TicketStatus.Pending && t.CreatedAt <= cutoff)
             .Select(t => t.Id).ToListAsync(ct);
         if (ticketIds.Count > 0)
         {
@@ -438,7 +441,8 @@ public class OrdersController : ControllerBase
         var tickets = await _context.Tickets.Include(t => t.Session).ThenInclude(s => s.Movie)
             .Where(t => t.OrderNumber == number).ToListAsync(ct);
         if (tickets.Count == 0) return NotFound();
-        if (tickets.All(t => t.Status == TicketStatus.Cancelled))
+        if (tickets.All(t => t.Status == TicketStatus.Cancelled)
+            || tickets.Any(t => t.Status == TicketStatus.Pending && TicketHolds.IsExpired(t.CreatedAt, DateTime.UtcNow)))
             return Conflict("Час утримання місць минув. Оберіть місця ще раз.");
 
         var method = (dto.Method ?? "").Trim().ToLowerInvariant();
