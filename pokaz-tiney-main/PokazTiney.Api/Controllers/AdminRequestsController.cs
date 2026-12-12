@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
 
 namespace PokazTiney.Api.Controllers;
+
+public record RequestDecision(string? Reason);
 
 [ApiController]
 [Authorize(Roles = "Admin,Manager")]
@@ -105,5 +108,39 @@ public class AdminRequestsController : ControllerBase
             request.location, request.locationType, request.eventType, request.desiredDate, request.guestsCount,
             request.comment, request.status, request.movieId, movieTitle, request.estimatedPrice, request.createdAt,
             request.history });
+    }
+
+    [HttpPost("{id:int}/confirm")]
+    public Task<IActionResult> Confirm(int id, CancellationToken ct) =>
+        ChangeStatus(id, RequestStatus.Confirmed, null, ct);
+
+    [HttpPost("{id:int}/reject")]
+    public Task<IActionResult> Reject(int id, RequestDecision? decision, CancellationToken ct) =>
+        ChangeStatus(id, RequestStatus.Rejected, decision?.Reason, ct);
+
+    private async Task<IActionResult> ChangeStatus(int id, RequestStatus nextStatus, string? reason, CancellationToken ct)
+    {
+        if (nextStatus == RequestStatus.Rejected && string.IsNullOrWhiteSpace(reason))
+            return BadRequest("Для відхилення заявки вкажіть причину.");
+
+        var request = await _context.CorporateRequests.FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (request is null) return NotFound();
+        if (request.Status is RequestStatus.Confirmed or RequestStatus.Rejected)
+            return Conflict("Для заявки вже прийнято остаточне рішення.");
+
+        var previousStatus = request.Status;
+        request.Status = nextStatus;
+        _context.RequestStatusHistory.Add(new RequestStatusHistory
+        {
+            RequestId = request.Id,
+            PreviousStatus = previousStatus,
+            Status = nextStatus,
+            Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+            ChangedByUserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null,
+            ChangedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync(ct);
+
+        return Ok(new { id = request.Id, status = request.Status.ToString() });
     }
 }
