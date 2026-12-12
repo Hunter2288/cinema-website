@@ -142,6 +142,9 @@ public class AdminRequestsController : ControllerBase
         if (request is null) return NotFound();
         if (request.Status == RequestStatus.Rejected) return Conflict("Відхиленій заявці не можна призначити обладнання.");
 
+        if (request.Status == RequestStatus.Confirmed && assignment.KitNumber != request.EquipmentKitNumber)
+            return Conflict("Для підтвердженої заявки призначений комплект змінити не можна.");
+
         if (assignment.KitNumber.HasValue && await _context.CorporateRequests.AnyAsync(r =>
                 r.Id != id && r.DesiredDate == request.DesiredDate
                 && r.Status != RequestStatus.Rejected && r.EquipmentKitNumber == assignment.KitNumber, ct))
@@ -171,6 +174,9 @@ public class AdminRequestsController : ControllerBase
         if (request is null) return NotFound();
         if (request.Status is RequestStatus.Confirmed or RequestStatus.Rejected)
             return Conflict("Для заявки вже прийнято остаточне рішення.");
+
+        if (nextStatus == RequestStatus.Confirmed && !request.EquipmentKitNumber.HasValue)
+            return Conflict("Перед підтвердженням заявки призначте доступний комплект обладнання.");
 
         if (nextStatus == RequestStatus.Confirmed && await _context.CorporateRequests.AnyAsync(r =>
                 r.Id != request.Id && r.Status == RequestStatus.Confirmed
