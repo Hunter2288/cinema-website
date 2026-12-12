@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
 using PokazTiney.Api.Controllers;
 using PokazTiney.Api.Models;
 
@@ -61,6 +62,34 @@ public class SeatAvailabilityTests
         Assert.Empty(rows);
     }
 
+    [Fact]
+    public async Task SuccessfulPayment_MakesSeatAppearOccupied()
+    {
+        await using var fixture = await CreateDatabaseAsync();
+        fixture.Db.Tickets.Add(new Ticket
+        {
+            Id = 1,
+            SessionId = 1,
+            UserId = 1,
+            SeatNumber = "1-1",
+            Status = TicketStatus.Pending,
+            OrderNumber = "PT-SEAT",
+            ContactEmail = "viewer@example.com",
+            Price = 100
+        });
+        await fixture.Db.SaveChangesAsync();
+        var orders = new OrdersController(fixture.Db, new TestEmailSender())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        await orders.Pay("PT-SEAT", new PayRequest("card", "viewer@example.com", null), CancellationToken.None);
+
+        var rows = Rows(await Controller(fixture).GetAvailability(1, null, CancellationToken.None));
+
+        Assert.Equal("Paid", rows.Single().GetProperty("status").GetString());
+        Assert.Equal("1-1", rows.Single().GetProperty("seatNumber").GetString());
+    }
+
     private static async Task<SqliteAppDbFixture> CreateDatabaseAsync()
     {
         var fixture = await SqliteAppDbFixture.CreateAsync();
@@ -92,4 +121,9 @@ public class SeatAvailabilityTests
     }
 
     private static TicketsController Controller(SqliteAppDbFixture fixture) => new(fixture.Db);
+
+    private sealed class TestEmailSender : PokazTiney.Api.Services.IEmailSender
+    {
+        public Task<bool> SendAsync(string recipient, string subject, string htmlBody, CancellationToken ct) => Task.FromResult(true);
+    }
 }
