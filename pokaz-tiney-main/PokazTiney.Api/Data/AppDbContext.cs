@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     {
         modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
         modelBuilder.Entity<User>().Property(u => u.PasswordResetTokenHash).HasMaxLength(64);
+        modelBuilder.Entity<Movie>().Property(m => m.PublicationStatus).HasMaxLength(16).HasDefaultValue("Published");
 
         modelBuilder.Entity<Ticket>()
             .HasIndex(t => new { t.SessionId, t.SeatNumber })

@@ -25,7 +25,7 @@ public class SessionsController : ControllerBase
         [FromQuery] int? movieId,
         CancellationToken cancellationToken)
     {
-        var query = _context.Sessions.AsNoTracking();
+        var query = _context.Sessions.AsNoTracking().Where(s => s.Movie.PublicationStatus == "Published");
 
         if (movieId.HasValue)
             query = query.Where(s => s.MovieId == movieId.Value);
@@ -53,7 +53,7 @@ public class SessionsController : ControllerBase
     {
         var session = await _context.Sessions
             .AsNoTracking()
-            .Where(s => s.Id == id)
+            .Where(s => s.Id == id && s.Movie.PublicationStatus == "Published")
             .Select(s => new SessionDto
             {
                 Id = s.Id,

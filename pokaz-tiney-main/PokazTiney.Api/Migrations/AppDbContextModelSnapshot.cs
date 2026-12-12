@@ -132,6 +132,13 @@ namespace PokazTiney.Api.Migrations
                     b.Property<string>("PosterUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PublicationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("Published");
+
                     b.Property<double?>("Rating")
                         .HasColumnType("float");
 

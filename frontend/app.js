@@ -138,12 +138,12 @@ function wireRail(root) {
 // ---------- шапка і підвал ----------
 function header(active) {
     const right = USER
-    ? `<a class="avatar" href="profile.html" title="Мій профіль">${USER.avatarUrl ? `<img src="${esc(USER.avatarUrl)}" alt="">` : esc((USER.name || "?").charAt(0).toUpperCase())}</a>`
+    ? `<a class="avatar" href="profile.html" title="Мій профіль">${USER.avatarUrl ? `<img src="${esc(USER.avatarUrl)}" alt="">` : USER.role === "Admin" ? '<img src="images/admin-catalog/f56076a57df250f4.png" alt="">' : esc((USER.name || "?").charAt(0).toUpperCase())}</a>`
     : `<a class="btn dark" href="login.html">Увійти</a>
        <a class="btn" href="login.html?tab=register">Реєстрація</a>`;
   document.getElementById("header").innerHTML = `
     <header class="top"><div class="wrap">
-      <a class="brand" href="index.html"><img src="images/logo.png" alt="" onerror="this.remove()"><span>Показ тіней</span></a>
+      <a class="brand" href="index.html"><img src="${active === "admin" ? "images/admin-catalog/08591da4d054958b.png" : "images/logo.png"}" alt="" onerror="this.remove()"><span>Показ тіней</span></a>
       <nav class="hnav">
         <div class="dd">
           <button class="ddbtn" type="button">Фільми <i>▾</i></button>
@@ -152,6 +152,7 @@ function header(active) {
         <a href="index.html#schedule">Розклад сеансів</a>
         <a href="index.html#soon">Незабаром у кіно</a>
         ${USER && ["Manager", "Admin"].includes(USER.role) ? '<a href="manager.html">Заявки</a>' : ""}
+        ${USER && USER.role === "Admin" && active !== "admin" ? '<a href="admin-movies.html">Адмін-панель</a>' : ""}
       </nav>
       <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='catalog.html?q='+encodeURIComponent(this.q.value.trim())">
         <input name="q" placeholder="Пошук фільмів" aria-label="Пошук фільмів">

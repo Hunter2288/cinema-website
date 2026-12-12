@@ -57,6 +57,7 @@ BEGIN
         Country         NVARCHAR(100)  NULL,
         [Year]          INT            NULL,
         Stills          NVARCHAR(MAX)  NULL,        -- адреси кадрів через «;»
+        PublicationStatus NVARCHAR(16) NOT NULL CONSTRAINT DF_Movies_PublicationStatus DEFAULT N'Published',
         CONSTRAINT CK_Movies_Duration CHECK (DurationMinutes > 0),
         CONSTRAINT CK_Movies_Rating   CHECK (Rating IS NULL OR (Rating >= 0 AND Rating <= 10))
     );

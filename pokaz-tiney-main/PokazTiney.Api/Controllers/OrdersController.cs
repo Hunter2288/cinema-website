@@ -178,7 +178,8 @@ public class OrdersController : ControllerBase
         if (!EmailAddressValidator.IsValid(email)) return BadRequest("Введіть коректний email.");
         if (phone.Length < 10) return BadRequest("Введіть коректний номер телефону.");
 
-        var session = await _context.Sessions.FirstOrDefaultAsync(s => s.Id == dto.SessionId, ct);
+        var session = await _context.Sessions.FirstOrDefaultAsync(
+            s => s.Id == dto.SessionId && s.Movie.PublicationStatus == "Published", ct);
         if (session is null || session.StartTime <= DateTime.Now)
             return BadRequest("Сеанс недоступний для бронювання.");
 
