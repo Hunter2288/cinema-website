@@ -1,11 +1,13 @@
 ﻿using System.Security.Claims;
 using System.Data;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
 using PokazTiney.Api.Validation;
+using PokazTiney.Api.Services;
 
 namespace PokazTiney.Api.Controllers;
 
@@ -67,10 +69,12 @@ public record CancelOrderRequest(string? Email);
 public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IEmailSender _emailSender;
 
-    public OrdersController(AppDbContext context)
+    public OrdersController(AppDbContext context, IEmailSender emailSender)
     {
         _context = context;
+        _emailSender = emailSender;
     }
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
@@ -319,7 +323,8 @@ public class OrdersController : ControllerBase
         if (!await CanAccessOrderAsync(number, dto.AccessEmail ?? dto.Email, ct)) return OrderAccessDenied();
         await TicketHolds.ExpireAsync(_context, ct);
 
-        var tickets = await _context.Tickets.Where(t => t.OrderNumber == number).ToListAsync(ct);
+        var tickets = await _context.Tickets.Include(t => t.Session).ThenInclude(s => s.Movie)
+            .Where(t => t.OrderNumber == number).ToListAsync(ct);
         if (tickets.Count == 0) return NotFound();
         if (tickets.All(t => t.Status == TicketStatus.Cancelled))
             return Conflict("Час утримання місць минув. Оберіть місця ще раз.");
@@ -329,6 +334,7 @@ public class OrdersController : ControllerBase
             return BadRequest("Оберіть спосіб оплати.");
 
         var email = dto.Email?.Trim().ToLowerInvariant();
+        var shouldSendTicketEmail = method != "onsite" && tickets.Any(t => t.Status != TicketStatus.Paid);
         foreach (var t in tickets.Where(t => t.Status != TicketStatus.Cancelled))
         {
             t.PaymentMethod = method;
@@ -341,6 +347,16 @@ public class OrdersController : ControllerBase
         }
 
         await _context.SaveChangesAsync(ct);
+        var paidTickets = tickets.Where(t => t.Status == TicketStatus.Paid).ToList();
+        if (shouldSendTicketEmail && paidTickets.Count > 0 && EmailAddressValidator.IsValid(paidTickets[0].ContactEmail))
+        {
+            var first = paidTickets[0];
+            var safeTitle = HtmlEncoder.Default.Encode(first.Session.Movie.Title);
+            var safeSeats = HtmlEncoder.Default.Encode(string.Join(", ", paidTickets.Select(t => t.SeatNumber)));
+            var safeNumber = HtmlEncoder.Default.Encode(number);
+            var html = $"<p>Дякуємо за оплату квитків на фільм <b>{safeTitle}</b>.</p><p>Замовлення: {safeNumber}<br>Місця: {safeSeats}<br>Початок сеансу: {first.Session.StartTime:dd.MM.yyyy HH:mm}</p>";
+            await _emailSender.SendAsync(first.ContactEmail!, $"Квитки за замовленням {number}", html, ct);
+        }
         return Ok(await BuildAsync(number, ct));
     }
 
