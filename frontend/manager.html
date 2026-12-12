@@ -99,7 +99,11 @@ async function showDetail(id) {
   await loadList();
 }
 async function decide(action, reason) {
-  try { await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) }); await loadStats(); await showDetail(selectedId); }
+  try {
+    const result = await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) });
+    await loadStats(); await showDetail(selectedId);
+    if (!result.emailSent) toast("Рішення збережено, але лист не надіслано. Перевірте SMTP-налаштування.");
+  }
   catch (e) { toast(e.message); }
 }
 function openDecision(action) {

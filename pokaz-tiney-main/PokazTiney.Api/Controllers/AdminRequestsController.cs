@@ -5,6 +5,8 @@ using System.Security.Claims;
 using System.Data;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Services;
+using System.Text.Encodings.Web;
 
 namespace PokazTiney.Api.Controllers;
 
@@ -17,8 +19,13 @@ public record EquipmentAssignmentRequest(int? KitNumber);
 public class AdminRequestsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IEmailSender _emailSender;
 
-    public AdminRequestsController(AppDbContext context) => _context = context;
+    public AdminRequestsController(AppDbContext context, IEmailSender emailSender)
+    {
+        _context = context;
+        _emailSender = emailSender;
+    }
 
     [HttpGet]
     public async Task<IActionResult> List(
@@ -198,6 +205,18 @@ public class AdminRequestsController : ControllerBase
         await _context.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        return Ok(new { id = request.Id, status = request.Status.ToString() });
+        var emailSent = await SendDecisionEmailAsync(request, nextStatus, reason, ct);
+        return Ok(new { id = request.Id, status = request.Status.ToString(), emailSent });
+    }
+
+    private Task<bool> SendDecisionEmailAsync(CorporateRequest request, RequestStatus status, string? reason, CancellationToken ct)
+    {
+        var rejected = status == RequestStatus.Rejected;
+        var safeName = HtmlEncoder.Default.Encode(request.ContactName);
+        var safeNumber = $"ЗП-{request.Id:D4}";
+        var safeReason = string.IsNullOrWhiteSpace(reason) ? "" : $"<p><b>Причина:</b> {HtmlEncoder.Default.Encode(reason)}</p>";
+        var html = $"<p>Вітаємо, {safeName}!</p><p>Вашу заявку {safeNumber} на мобільний показ {(rejected ? "відхилено" : "підтверджено")}.</p>{safeReason}<p>Команда «Показ тіней»</p>";
+        var subject = $"Заявка {safeNumber}: {(rejected ? "відхилена" : "підтверджена")}";
+        return _emailSender.SendAsync(request.ContactEmail, subject, html, ct);
     }
 }
