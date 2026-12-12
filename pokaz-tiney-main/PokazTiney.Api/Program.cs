@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Data.Sqlite;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using PokazTiney.Api.Data;
@@ -48,15 +51,41 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddHostedService<TicketHoldExpirationService>();
 
+var connectionString = builder.Configuration.GetConnectionString("Default");
+var isStaging = builder.Environment.IsStaging();
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+{
+    if (isStaging)
+        options.UseSqlite(connectionString)
+            .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning))
+            .ReplaceService<IMigrationsSqlGenerator, StagingSqliteMigrationsSqlGenerator>();
+    else
+        options.UseSqlServer(connectionString);
+});
 
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+{
+    if (allowedOrigins.Contains("*", StringComparer.Ordinal))
+        p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+    else
+        p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+}));
 
 var app = builder.Build();
+
+if (app.Environment.IsStaging())
+{
+    var sqliteConnection = new SqliteConnectionStringBuilder(connectionString);
+    var databaseDirectory = Path.GetDirectoryName(sqliteConnection.DataSource);
+    if (!string.IsNullOrWhiteSpace(databaseDirectory))
+        Directory.CreateDirectory(databaseDirectory);
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
