@@ -144,6 +144,8 @@ document.getElementById("forgot").onclick = () => {
   document.getElementById("l-err").textContent = "Відновлення пароля поки недоступне. Зверніться до підтримки.";
 };
 
+document.getElementById("forgot").onclick = () => { location.href = "reset-request.html"; };
+
 function saveUser(u, remember) {
   localStorage.removeItem("user"); sessionStorage.removeItem("user");
   (remember ? localStorage : sessionStorage).setItem("user", JSON.stringify(u));
