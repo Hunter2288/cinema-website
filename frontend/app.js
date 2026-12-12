@@ -1,4 +1,5 @@
-const API = "http://localhost:5289/api";
+const API = String(window.APP_CONFIG?.apiBaseUrl || "").replace(/\/$/, "");
+if (!API) throw new Error("API base URL is missing from frontend/config.js");
 
 // ---------- користувач ----------
 function currentUser() {

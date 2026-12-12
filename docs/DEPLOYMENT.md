@@ -2,7 +2,7 @@
 
 ## Environments
 
-- **Local** is for development. The ASP.NET Core API is configured for `http://localhost:5289`; Swagger is available at `/swagger` in Development. The frontend is static HTML, CSS, and JavaScript in `frontend/` and can be opened through a local static-file server such as VS Code Live Server. The API uses SQL Server; local connection settings belong in .NET User Secrets or another untracked local configuration source.
+- **Local** is for development. The ASP.NET Core API is configured for `http://localhost:5289`; Swagger is available at `/swagger` in Development. The frontend is static HTML, CSS, and JavaScript in `frontend/` and can be opened through a local static-file server such as VS Code Live Server. Its API URL is configured in `frontend/config.js`; set `window.APP_CONFIG.apiBaseUrl` to the deployed API base URL when hosting the frontend. Add the frontend origin to the API's `Cors:AllowedOrigins` configuration. The API uses SQL Server; local connection settings belong in .NET User Secrets or another untracked local configuration source.
 - **Staging** is a planned pre-production environment for validating an integrated build. This repository does not currently configure a hosting provider, staging URL, deployment workflow, or staging database. No staging deployment is implied by the CI workflow.
 
 ## Change flow
