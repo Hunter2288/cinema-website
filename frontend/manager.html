@@ -11,6 +11,7 @@
     .mgr-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.mgr-filters input,.mgr-filters select{padding:10px;background:#15161d;color:#fff;border:1px solid #444;border-radius:8px}
     .mgr-list{display:grid;gap:10px}.mgr-item{padding:14px;border:1px solid #393a44;border-radius:10px;cursor:pointer}.mgr-item:hover,.mgr-item.active{border-color:#d69e2e}.mgr-item p{margin:5px 0;color:#b8b8c1}
     .mgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mgr-history{border-top:1px solid #393a44;margin-top:18px;padding-top:12px}.mgr-error{color:#ff8585}.mgr-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+    #decision-dialog{background:#20212a;color:#fff;border:1px solid #555;border-radius:12px;max-width:460px;width:calc(100% - 32px)}#decision-dialog::backdrop{background:#000b}#decision-dialog textarea{width:100%;min-height:100px;margin:10px 0;background:#15161d;color:#fff;border:1px solid #555;border-radius:8px;padding:10px}
     @media(max-width:800px){.mgr-grid{grid-template-columns:1fr}}
   </style>
 </head>
@@ -34,6 +35,13 @@
   </div>
 </main>
 <div id="footer"></div>
+<dialog id="decision-dialog">
+  <form id="decision-form">
+    <h2 id="decision-title"></h2>
+    <label id="reason-label" hidden>Причина відхилення<textarea id="reason"></textarea></label>
+    <div class="mgr-actions"><button type="button" class="btn line" id="decision-cancel">Назад</button><button class="btn" id="decision-submit"></button></div>
+  </form>
+</dialog>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
@@ -74,8 +82,8 @@ async function showDetail(id) {
     <div id="equipment" class="mgr-actions">Завантаження доступності обладнання…</div>
     ${["New", "UnderReview"].includes(r.status) ? '<div class="mgr-actions"><button class="btn" id="confirm">Підтвердити</button><button class="btn line" id="reject">Відхилити</button></div>' : ""}
     <div class="mgr-history"><h3>Історія рішень</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || "Створено")} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.reason ? `<br>Причина: ${esc(h.reason)}` : ""}</p>`).join("") : '<p class="msg">Рішень ще немає.</p>'}</div>`;
-  if ($("confirm")) $("confirm").onclick = () => decide("confirm");
-  if ($("reject")) $("reject").onclick = () => { const reason = prompt("Вкажіть причину відхилення заявки:"); if (reason?.trim()) decide("reject", reason.trim()); };
+  if ($("confirm")) $("confirm").onclick = () => openDecision("confirm");
+  if ($("reject")) $("reject").onclick = () => openDecision("reject");
   const kits = await api(`/admin/requests/${id}/equipment`);
   $("equipment").innerHTML = `<label>Комплект обладнання
     <select id="kit"><option value="">Не призначено</option>${kits.map(k => `<option value="${k.kitNumber}" ${k.kitNumber === r.equipmentKitNumber ? "selected" : ""} ${!k.available ? "disabled" : ""}>Комплект ${k.kitNumber}${k.available ? " · вільний" : " · зайнятий"}</option>`).join("")}</select>
@@ -94,6 +102,23 @@ async function decide(action, reason) {
   try { await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) }); await loadStats(); await showDetail(selectedId); }
   catch (e) { toast(e.message); }
 }
+function openDecision(action) {
+  const rejecting = action === "reject";
+  $("decision-title").textContent = rejecting ? "Відхилити заявку?" : "Підтвердити заявку?";
+  $("decision-submit").textContent = rejecting ? "Відхилити" : "Підтвердити";
+  $("reason-label").hidden = !rejecting;
+  $("reason").required = rejecting;
+  $("reason").value = "";
+  $("decision-form").onsubmit = async e => {
+    e.preventDefault();
+    const reason = $("reason").value.trim();
+    if (rejecting && !reason) { $("reason").focus(); return; }
+    $("decision-dialog").close();
+    await decide(action, reason || null);
+  };
+  $("decision-dialog").showModal();
+}
+$("decision-cancel").onclick = () => $("decision-dialog").close();
 $("filter").onclick = () => { currentPage = 1; loadList().catch(e => toast(e.message)); };
 $("prev").onclick = () => { currentPage--; loadList().catch(e => toast(e.message)); };
 $("next").onclick = () => { currentPage++; loadList().catch(e => toast(e.message)); };
