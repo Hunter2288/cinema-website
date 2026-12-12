@@ -1,8 +1,13 @@
 ﻿using System.Globalization;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Services;
 using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
@@ -16,10 +21,17 @@ public record CreateCorporateRequest(
 public class CorporateRequestsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<CorporateRequestsController> _logger;
 
-    public CorporateRequestsController(AppDbContext context)
+    public CorporateRequestsController(AppDbContext context, IEmailSender emailSender,
+        IConfiguration configuration, ILogger<CorporateRequestsController> logger)
     {
         _context = context;
+        _emailSender = emailSender;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     private static decimal Estimate(string type, int guests)
@@ -28,7 +40,7 @@ public class CorporateRequestsController : ControllerBase
         return basePrice + Math.Max(0, guests - 20) * 50m;
     }
 
-    private static object Shape(CorporateRequest r, string? movieTitle) => new
+    private static object Shape(CorporateRequest r, string? movieTitle, string? statusToken = null) => new
     {
         id = r.Id,
         number = $"ЗП-{r.Id:D4}",
@@ -45,8 +57,25 @@ public class CorporateRequestsController : ControllerBase
         movieId = r.MovieId,
         movieTitle,
         estimatedPrice = r.EstimatedPrice,
-        createdAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc)
+        createdAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc),
+        statusToken
     };
+
+    private static string HashStatusToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private static string CreateStatusToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+    private static bool HasValidStatusToken(string? token, string? tokenHash)
+    {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(tokenHash)) return false;
+        try
+        {
+            return CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(HashStatusToken(token)), Convert.FromHexString(tokenHash));
+        }
+        catch (FormatException) { return false; }
+    }
 
     // POST: api/corporaterequests
     [HttpPost]
@@ -75,6 +104,21 @@ public class CorporateRequestsController : ControllerBase
 
         var label = type == "cinema" ? "Кінозал" : type == "restaurant" ? "Ресторан" : dto.Address!.Trim();
 
+        int? ownerUserId = null;
+        string? statusToken = null;
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+                return Unauthorized();
+            if (dto.UserId.HasValue && dto.UserId.Value != currentUserId) return Forbid();
+            ownerUserId = currentUserId;
+        }
+        else
+        {
+            if (dto.UserId.HasValue) return Unauthorized();
+            statusToken = CreateStatusToken();
+        }
+
         var request = new CorporateRequest
         {
             ContactName = name,
@@ -84,7 +128,8 @@ public class CorporateRequestsController : ControllerBase
             LocationType = type,
             EventType = dto.EventType?.Trim() ?? "",
             MovieId = dto.MovieId,
-            UserId = dto.UserId,
+            UserId = ownerUserId,
+            StatusTokenHash = statusToken is null ? null : HashStatusToken(statusToken),
             DesiredDate = when,
             GuestsCount = dto.Guests,
             Comment = string.IsNullOrWhiteSpace(dto.Comment) ? null : dto.Comment.Trim(),
@@ -93,15 +138,44 @@ public class CorporateRequestsController : ControllerBase
 
         _context.CorporateRequests.Add(request);
         await _context.SaveChangesAsync(ct);
-        return StatusCode(201, Shape(request, movieTitle));
+
+        var managerEmails = await _context.Users.AsNoTracking()
+            .Where(user => user.Role == UserRole.Manager || user.Role == UserRole.Admin)
+            .Select(user => user.Email)
+            .Distinct()
+            .ToListAsync(ct);
+        if (managerEmails.Count == 0 && !string.IsNullOrWhiteSpace(_configuration["Email:ManagerAddress"]))
+            managerEmails.Add(_configuration["Email:ManagerAddress"]!.Trim());
+
+        if (managerEmails.Count == 0)
+            _logger.LogWarning("No manager recipient is available for request {RequestId} notification.", request.Id);
+        else
+        {
+            var notification = EmailTemplates.NewCorporateRequest(request.Id, request.DesiredDate,
+                request.GuestsCount, request.Location, movieTitle);
+            foreach (var recipient in managerEmails)
+            {
+                if (!await _emailSender.SendAsync(recipient, notification.Subject, notification.Html, ct))
+                    _logger.LogWarning("Could not queue the new request notification for {Recipient}.", recipient);
+            }
+        }
+
+        return StatusCode(201, Shape(request, movieTitle, statusToken));
     }
 
     // GET: api/corporaterequests/5
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Get(int id, CancellationToken ct)
+    public async Task<IActionResult> Get(int id, [FromQuery] string? statusToken, CancellationToken ct)
     {
         var r = await _context.CorporateRequests.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
         if (r is null) return NotFound();
+
+        var hasAccess = User.IsInRole("Admin") || User.IsInRole("Manager")
+            || (r.UserId.HasValue && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId)
+                && r.UserId.Value == currentUserId)
+            || (!r.UserId.HasValue && HasValidStatusToken(statusToken, r.StatusTokenHash));
+        if (!hasAccess) return NotFound();
+
         var title = r.MovieId.HasValue
             ? await _context.Movies.Where(m => m.Id == r.MovieId.Value).Select(m => m.Title).FirstOrDefaultAsync(ct)
             : null;
@@ -110,10 +184,15 @@ public class CorporateRequestsController : ControllerBase
 
     // GET: api/corporaterequests?userId=1
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] int userId, CancellationToken ct)
+    [Authorize(Policy = "AuthenticatedUsers")]
+    public async Task<IActionResult> List([FromQuery] int? userId, CancellationToken ct)
     {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+            return Unauthorized();
+        if (userId.HasValue && userId.Value != currentUserId) return Forbid();
+
         var list = await _context.CorporateRequests.AsNoTracking()
-            .Where(r => r.UserId == userId).OrderByDescending(r => r.Id).ToListAsync(ct);
+            .Where(r => r.UserId == currentUserId).OrderByDescending(r => r.Id).ToListAsync(ct);
         var ids = list.Where(r => r.MovieId.HasValue).Select(r => r.MovieId!.Value).Distinct().ToList();
         var titles = await _context.Movies.Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Title, ct);
         return Ok(list.Select(r => Shape(r, r.MovieId.HasValue && titles.TryGetValue(r.MovieId.Value, out var t) ? t : null)));

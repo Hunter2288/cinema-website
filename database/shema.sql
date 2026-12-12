@@ -175,6 +175,7 @@ BEGIN
         EventType      NVARCHAR(100)  NOT NULL CONSTRAINT DF_CR_Event DEFAULT N'',
         MovieId        INT            NULL,
         UserId         INT            NULL,
+        StatusTokenHash NVARCHAR(64)  NULL,
         DesiredDate    DATETIME2      NOT NULL,
         GuestsCount    INT            NOT NULL,
         Comment        NVARCHAR(500)  NULL,

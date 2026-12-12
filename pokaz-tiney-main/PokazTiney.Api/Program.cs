@@ -10,6 +10,9 @@ using PokazTiney.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -43,13 +46,10 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddAuthentication(AccessTokenAuthenticationHandler.SchemeName)
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>(
         AccessTokenAuthenticationHandler.SchemeName, _ => { });
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("AuthenticatedUsers", policy => policy.RequireAuthenticatedUser());
-    options.AddPolicy("Administrators", policy => policy.RequireRole("Admin"));
-    options.AddPolicy("RequestManagers", policy => policy.RequireRole("Admin", "Manager"));
-});
+builder.Services.AddPokazTineyAuthorization();
 builder.Services.AddHostedService<TicketHoldExpirationService>();
+builder.Services.AddSingleton<ErrorRateMonitor>();
+builder.Services.AddHostedService<ErrorRateAlertService>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
 var isStaging = builder.Environment.IsStaging();
@@ -65,13 +65,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+if (allowedOrigins.Any(origin => origin == "*"
+    || !Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+    || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+    || uri.AbsolutePath != "/"
+    || !string.IsNullOrEmpty(uri.Query)
+    || !string.IsNullOrEmpty(uri.Fragment)))
+    throw new InvalidOperationException("Cors:AllowedOrigins must contain only explicit HTTP or HTTPS origins, without paths or wildcards.");
+
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-{
-    if (allowedOrigins.Contains("*", StringComparer.Ordinal))
-        p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
-    else
-        p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
-}));
+    p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
 
@@ -94,13 +97,32 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+if (app.Environment.IsProduction())
+    app.UseHsts();
+
 app.UseHttpsRedirection();
 
 app.UseCors();
 
 app.UseRouting();
+app.UseMiddleware<ErrorRateMonitoringMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", async (AppDbContext db, ILoggerFactory loggerFactory, CancellationToken ct) =>
+{
+    var logger = loggerFactory.CreateLogger("HealthCheck");
+    try
+    {
+        if (await db.Database.CanConnectAsync(ct))
+            return Results.Ok(new { status = "healthy", database = "healthy" });
+    }
+    catch (Exception exception)
+    {
+        logger.LogError("Database health check failed with {ErrorType}.", exception.GetType().Name);
+    }
+
+    return Results.Json(new { status = "unhealthy", database = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
 app.MapControllers();
 app.Run();

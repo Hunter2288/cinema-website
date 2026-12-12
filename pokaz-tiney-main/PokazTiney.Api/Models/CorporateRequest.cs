@@ -21,6 +21,7 @@ public class CorporateRequest
     public string EventType { get; set; } = string.Empty;
     public int? MovieId { get; set; }
     public int? UserId { get; set; }
+    public string? StatusTokenHash { get; set; }
     public DateTime DesiredDate { get; set; }
     public int GuestsCount { get; set; }
     public string? Comment { get; set; }
