@@ -13,10 +13,12 @@
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="session-date-time.js"></script>
 <script>
 header("films"); footer();
 
 const $ = id => document.getElementById(id);
+const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime } = window.sessionDateTime;
 const qs = new URLSearchParams(location.search);
 const box = $("content");
 const selected = new Set();
@@ -117,7 +119,7 @@ function draw() {
   maskPhone($("phone"));
 
   $("dsel").onchange = () => {
-    session = sessions.find(s => dayKey(s.startTime) === $("dsel").value);
+    session = sessions.find(s => sessionDayKey(s.startTime) === $("dsel").value);
     fillTimes();
     loadSession(session);
   };
@@ -170,19 +172,19 @@ function draw() {
 }
 
 function fillDates() {
-  const today = dayKey(new Date());
-  const days = [...new Set(sessions.map(s => dayKey(s.startTime)))];
+  const today = sessionDayKey(new Date());
+  const days = [...new Set(sessions.map(s => sessionDayKey(s.startTime)))];
   $("dsel").innerHTML = days.map(d => {
-    const s = sessions.find(x => dayKey(x.startTime) === d);
-    return `<option value="${d}" ${d === dayKey(session.startTime) ? "selected" : ""}>${d === today ? "Сьогодні, " : ""}${fmtDate(s.startTime)}</option>`;
+    const s = sessions.find(x => sessionDayKey(x.startTime) === d);
+    return `<option value="${d}" ${d === sessionDayKey(session.startTime) ? "selected" : ""}>${d === today ? "Сьогодні, " : ""}${sessionDate(s.startTime)}</option>`;
   }).join("");
   fillTimes();
 }
 
 function fillTimes() {
-  const list = sessions.filter(s => dayKey(s.startTime) === $("dsel").value);
+  const list = sessions.filter(s => sessionDayKey(s.startTime) === $("dsel").value);
   $("tsel").innerHTML = list.map(s =>
-    `<option value="${s.id}" ${s.id === session.id ? "selected" : ""}>${fmtTime(s.startTime)}</option>`).join("");
+    `<option value="${s.id}" ${s.id === session.id ? "selected" : ""}>${sessionTime(s.startTime)}</option>`).join("");
 }
 
 function fillTypes() {
@@ -235,8 +237,8 @@ function updateSummary() {
   const sub = seats.reduce((sum, c) => sum + seatPrice(c), 0);
   const fee = Math.round(sub * FEE_RATE);
   $("s-film").textContent = movie.title;
-  $("s-date").textContent = fmtDate(session.startTime);
-  $("s-time").textContent = fmtTime(session.startTime);
+  $("s-date").textContent = sessionDate(session.startTime);
+  $("s-time").textContent = sessionTime(session.startTime);
   $("s-loc").textContent = [session.location, session.hall].filter(Boolean).join(" · ") || "—";
   $("s-seats").textContent = seats.length ? seatsText(seats) : "—";
   $("s-fee").textContent = seats.length ? price(fee) : "—";
