@@ -27,6 +27,24 @@ To send manager decision and password reset emails, configure `Email__SmtpHost`,
 
 Email requests are persisted in the SQL `EmailOutbox` table and delivered by a background worker. API responses that return `emailQueued: true` mean the message is safely queued, not yet delivered. Failed SMTP delivery retries with increasing delays up to six attempts, then the row is marked `Failed`; inspect `EmailOutbox.LastError`, application logs, and retry rows when diagnosing delivery. Apply the EF migration or `database/20261212_add_email_outbox.sql` before deploying the worker.
 
+## SQL Server backup and restore
+
+Run `database/backup_pokaz_tiney.ps1` on a machine that can connect to the SQL Server instance and whose SQL Server service account can write to the backup directory. The script creates a full backup with checksums, runs `RESTORE VERIFYONLY`, and removes only matching `.bak` files older than the configured retention period. The default is 30 days.
+
+```powershell
+.\database\backup_pokaz_tiney.ps1 -ServerInstance 'localhost\SQLEXPRESS' -BackupDirectory 'D:\PokazTineyBackups'
+```
+
+Schedule the script with Windows Task Scheduler at the cadence required by the deployment, and copy verified backups to a separate protected storage location. Keep database backups out of Git and restrict access because they contain account and order data.
+
+To restore a copy without overwriting the source database, first inspect the backup's logical file names:
+
+```powershell
+sqlcmd -S 'localhost\SQLEXPRESS' -E -Q "RESTORE FILELISTONLY FROM DISK = N'D:\PokazTineyBackups\PokazTiney_20261212_020000.bak';"
+```
+
+Then pass the data and log logical names to `database/restore_pokaz_tiney_copy.ps1`. The script refuses to restore when its target database name already exists and restores under a new name so the copy can be checked independently.
+
 Store connection strings and credentials only in the hosting provider's secret store or GitHub Environment secrets. Do not expose SQL Server publicly or commit secrets to the repository.
 
 ## Post-deployment checks and QA
