@@ -1,0 +1,71 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using PokazTiney.Api.Controllers;
+using PokazTiney.Api.Services;
+
+namespace PokazTiney.UnitTests;
+
+public class CorporateRequestValidationTests
+{
+    [Fact]
+    public async Task Create_RejectsInvalidGuestEmail()
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+        var result = await Controller(fixture).Create(Request(email: "invalid-email"), CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(501)]
+    public async Task Create_RejectsGuestCountOutsideAllowedRange(int guests)
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+        var result = await Controller(fixture).Create(Request(guests: guests), CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Create_PreventsAnonymousGuestFromClaimingAnAccount()
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+        var result = await Controller(fixture).Create(Request(userId: 42), CancellationToken.None);
+        Assert.IsType<UnauthorizedResult>(result);
+    }
+
+    [Fact]
+    public async Task Create_StoresValidGuestRequestWithNewStatusAndOneTimeStatusToken()
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+        var result = await Controller(fixture).Create(Request(), CancellationToken.None);
+
+        var response = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status201Created, response.StatusCode);
+        var payload = JsonSerializer.SerializeToElement(response.Value);
+        Assert.Equal("New", payload.GetProperty("status").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(payload.GetProperty("statusToken").GetString()));
+        var saved = Assert.Single(fixture.Db.CorporateRequests);
+        Assert.Null(saved.UserId);
+        Assert.Equal("New", saved.Status.ToString());
+        Assert.NotEqual(payload.GetProperty("statusToken").GetString(), saved.StatusTokenHash);
+    }
+
+    private static CorporateRequestsController Controller(SqliteAppDbFixture fixture) =>
+        new(fixture.Db, new TestEmailSender(), new ConfigurationBuilder().Build(), NullLogger<CorporateRequestsController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+    private static CreateCorporateRequest Request(string email = "guest@example.com", int guests = 20, int? userId = null) =>
+        new(null, userId, "cinema", null, guests, "private screening", "Guest Name", "+380000000000",
+            email, DateTime.Now.AddDays(2).ToString(CultureInfo.InvariantCulture), "Please call first");
+
+    private sealed class TestEmailSender : IEmailSender
+    {
+        public Task<bool> SendAsync(string recipient, string subject, string htmlBody, CancellationToken ct) => Task.FromResult(true);
+    }
+}
