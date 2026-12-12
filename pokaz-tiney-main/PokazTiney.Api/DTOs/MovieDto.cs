@@ -20,4 +20,5 @@ public class MovieDto
     public string? Country { get; set; }
     public int? Year { get; set; }
     public string? Stills { get; set; }
+    public string PublicationStatus { get; set; } = "Published";
 }

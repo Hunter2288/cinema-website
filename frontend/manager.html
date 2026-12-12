@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Менеджер заявок</title>
+  <link rel="stylesheet" href="main.css">
+  <style>
+    .mgr-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px}
+    .mgr-stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.mgr-stat{padding:12px 16px;background:#20212a;border-radius:10px;min-width:110px}
+    .mgr-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.mgr-filters input,.mgr-filters select{padding:10px;background:#15161d;color:#fff;border:1px solid #444;border-radius:8px}
+    .mgr-list{display:grid;gap:10px}.mgr-item{padding:14px;border:1px solid #393a44;border-radius:10px;cursor:pointer}.mgr-item:hover,.mgr-item.active{border-color:#d69e2e}.mgr-item p{margin:5px 0;color:#b8b8c1}
+    .mgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mgr-history{border-top:1px solid #393a44;margin-top:18px;padding-top:12px}.mgr-error{color:#ff8585}.mgr-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+    #decision-dialog{background:#20212a;color:#fff;border:1px solid #555;border-radius:12px;max-width:460px;width:calc(100% - 32px)}#decision-dialog::backdrop{background:#000b}#decision-dialog textarea{width:100%;min-height:100px;margin:10px 0;background:#15161d;color:#fff;border:1px solid #555;border-radius:8px;padding:10px}
+    @media(max-width:800px){.mgr-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div id="header"></div>
+<main class="wrap">
+  <h1>Заявки на показ</h1>
+  <div id="stats" class="mgr-stats"></div>
+  <div class="mgr-grid">
+    <section class="card">
+      <div class="mgr-filters">
+        <input id="search" placeholder="Ім'я, email, телефон або локація">
+        <select id="status"><option value="">Усі статуси</option><option>New</option><option>UnderReview</option><option>Confirmed</option><option>Rejected</option></select>
+        <input id="from" type="date"><input id="to" type="date">
+        <button class="btn" id="filter">Знайти</button>
+      </div>
+      <div id="list" class="mgr-list"></div>
+      <div class="mgr-pager"><button class="btn line" id="prev">Назад</button><span id="page"></span><button class="btn line" id="next">Далі</button></div>
+    </section>
+    <section class="card" id="detail"><p class="msg">Оберіть заявку зі списку.</p></section>
+  </div>
+</main>
+<div id="footer"></div>
+<dialog id="decision-dialog">
+  <form id="decision-form">
+    <h2 id="decision-title"></h2>
+    <label id="reason-label" hidden>Причина відхилення<textarea id="reason"></textarea></label>
+    <div class="mgr-actions"><button type="button" class="btn line" id="decision-cancel">Назад</button><button class="btn" id="decision-submit"></button></div>
+  </form>
+</dialog>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+header("manager"); footer();
+const $ = id => document.getElementById(id);
+const statuses = ["New", "UnderReview", "Confirmed", "Rejected"];
+let currentPage = 1, totalPages = 1, selectedId = null;
+if (!USER) location.replace("login.html");
+else if (!["Manager", "Admin"].includes(USER.role)) location.replace("403.html");
+
+async function loadStats() {
+  const counts = await Promise.all(["", ...statuses].map(s => api("/admin/requests?page=1&pageSize=1" + (s ? "&status=" + s : ""))));
+  $("stats").innerHTML = ["Усього", "Нові", "На розгляді", "Підтверджені", "Відхилені"]
+    .map((label, i) => `<div class="mgr-stat"><b>${counts[i].total}</b><br>${label}</div>`).join("");
+}
+async function loadList() {
+  const params = new URLSearchParams({ page: currentPage, pageSize: 20 });
+  if ($("search").value.trim()) params.set("search", $("search").value.trim());
+  if ($("status").value) params.set("status", $("status").value);
+  if ($("from").value) params.set("from", new Date($("from").value).toISOString());
+  if ($("to").value) { const d = new Date($("to").value); d.setDate(d.getDate()+1); params.set("to", d.toISOString()); }
+  const data = await api("/admin/requests?" + params);
+  totalPages = Math.max(1, data.totalPages);
+  $("page").textContent = `Сторінка ${data.page} з ${totalPages} · ${data.total} заявок`;
+  $("prev").disabled = currentPage <= 1; $("next").disabled = currentPage >= totalPages;
+  $("list").innerHTML = data.items.length ? data.items.map(r => `<article class="mgr-item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}">
+    <b>${esc(r.number)} · ${esc(r.contactName)}</b><p>${esc(r.location)} · ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p>
+    <p>${esc(r.status)} · ${r.guestsCount} гостей · ${esc(r.contactPhone)}</p></article>`).join("") : '<p class="msg">Заявок не знайдено.</p>';
+  document.querySelectorAll(".mgr-item").forEach(el => el.onclick = () => showDetail(Number(el.dataset.id)));
+}
+async function showDetail(id) {
+  selectedId = id;
+  const r = await api("/admin/requests/" + id);
+  $("detail").innerHTML = `<h2>${esc(r.number)} · ${esc(r.contactName)}</h2>
+    <p><b>Статус:</b> ${esc(r.status)}</p><p><b>Контакти:</b> ${esc(r.contactEmail)} · ${esc(r.contactPhone)}</p>
+    <p><b>Подія:</b> ${esc(r.eventType)} · ${r.guestsCount} гостей</p><p><b>Локація:</b> ${esc(r.location)} (${esc(r.locationType)})</p>
+    <p><b>Дата:</b> ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p><p><b>Фільм:</b> ${esc(r.movieTitle || "—")}</p>
+    <p><b>Коментар:</b> ${esc(r.comment || "—")}</p><p><b>Орієнтовна вартість:</b> ${price(r.estimatedPrice)}</p>
+    <div id="equipment" class="mgr-actions">Завантаження доступності обладнання…</div>
+    ${["New", "UnderReview"].includes(r.status) ? '<div class="mgr-actions"><button class="btn" id="confirm">Підтвердити</button><button class="btn line" id="reject">Відхилити</button></div>' : ""}
+    <div class="mgr-history"><h3>Історія рішень</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || "Створено")} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.reason ? `<br>Причина: ${esc(h.reason)}` : ""}</p>`).join("") : '<p class="msg">Рішень ще немає.</p>'}</div>`;
+  if ($("confirm")) $("confirm").onclick = () => openDecision("confirm");
+  if ($("reject")) $("reject").onclick = () => openDecision("reject");
+  const kits = await api(`/admin/requests/${id}/equipment`);
+  $("equipment").innerHTML = `<label>Комплект обладнання
+    <select id="kit"><option value="">Не призначено</option>${kits.map(k => `<option value="${k.kitNumber}" ${k.kitNumber === r.equipmentKitNumber ? "selected" : ""} ${!k.available ? "disabled" : ""}>Комплект ${k.kitNumber}${k.available ? " · вільний" : " · зайнятий"}</option>`).join("")}</select>
+    </label><button class="btn line" id="save-kit">Зберегти комплект</button>`;
+  $("save-kit").onclick = async () => {
+    try {
+      const value = $("kit").value;
+      await api(`/admin/requests/${id}/equipment`, { method: "PUT", body: JSON.stringify({ kitNumber: value ? Number(value) : null }) });
+      toast("Комплект обладнання оновлено.");
+      await showDetail(id);
+    } catch (e) { toast(e.message); }
+  };
+  await loadList();
+}
+async function decide(action, reason) {
+  try {
+    const result = await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) });
+    await loadStats(); await showDetail(selectedId);
+    if (result.emailQueued) toast("Рішення збережено; лист додано до черги доставки.");
+    if (!result.emailQueued) toast("Рішення збережено, але лист не додано в чергу. Перевірте поштові налаштування.");
+  }
+  catch (e) { toast(e.message); }
+}
+function openDecision(action) {
+  const rejecting = action === "reject";
+  $("decision-title").textContent = rejecting ? "Відхилити заявку?" : "Підтвердити заявку?";
+  $("decision-submit").textContent = rejecting ? "Відхилити" : "Підтвердити";
+  $("reason-label").hidden = !rejecting;
+  $("reason").required = rejecting;
+  $("reason").value = "";
+  $("decision-form").onsubmit = async e => {
+    e.preventDefault();
+    const reason = $("reason").value.trim();
+    if (rejecting && !reason) { $("reason").focus(); return; }
+    $("decision-dialog").close();
+    await decide(action, reason || null);
+  };
+  $("decision-dialog").showModal();
+}
+$("decision-cancel").onclick = () => $("decision-dialog").close();
+$("filter").onclick = () => { currentPage = 1; loadList().catch(e => toast(e.message)); };
+$("prev").onclick = () => { currentPage--; loadList().catch(e => toast(e.message)); };
+$("next").onclick = () => { currentPage++; loadList().catch(e => toast(e.message)); };
+if (USER && ["Manager", "Admin"].includes(USER.role)) Promise.all([loadStats(), loadList()]).catch(e => { $("list").innerHTML = `<p class="mgr-error">${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

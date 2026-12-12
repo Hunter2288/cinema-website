@@ -22,6 +22,8 @@ public class Movie
     public int? Year { get; set; }
     public string? Stills { get; set; }   // адреси кадрів через «;»
 
+    public string PublicationStatus { get; set; } = "Published";
+
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

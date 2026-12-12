@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Відновлення пароля</title>
+  <link rel="stylesheet" href="main.css">
+</head>
+<body>
+<div id="header"></div>
+<main class="wrap" style="max-width:520px;min-height:65vh;padding-top:60px">
+  <section class="card">
+    <h1>Відновлення пароля</h1>
+    <p class="msg">Введіть email. Якщо він пов’язаний з акаунтом, ми надішлемо посилання для зміни пароля.</p>
+    <form id="reset-request-form">
+      <label class="f"><span>Email</span><input id="email" type="email" autocomplete="email" required></label>
+      <button class="btn" type="submit">Надіслати посилання</button>
+    </form>
+    <p class="msg" id="result" role="status"></p>
+  </section>
+</main>
+<div id="footer"></div>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+header(); footer();
+document.getElementById("reset-request-form").onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector("button"); button.disabled = true;
+  try {
+    document.getElementById("result").textContent = await api("/auth/forgot-password", {
+      method: "POST", body: JSON.stringify({ email: document.getElementById("email").value.trim() })
+    });
+  } catch (err) { document.getElementById("result").textContent = err.message; }
+  finally { button.disabled = false; }
+};
+</script>
+</body>
+</html>

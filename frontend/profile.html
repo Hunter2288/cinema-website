@@ -12,6 +12,7 @@
 <div id="footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
 <script src="app.js"></script>
 <script>
 header("profile"); footer();
@@ -222,7 +223,7 @@ function renderTickets() {
       </div>
       ${o.status === "Cancelled" ? "<div></div>" : `<div class="qr" data-qr="${esc(o.number)}"></div>`}
     </div>`;
-  }).join("") : `<p class="msg">Тут поки порожньо. <a href="catalog.html" style="text-decoration:underline">Обрати фільм</a></p>`;
+  }).join("") : `<p class="msg">Тут поки нічого немає. <a href="catalog.html" style="text-decoration:underline">Обрати фільм</a></p>`;
   document.querySelectorAll("[data-qr]").forEach(el => drawQR(el, el.dataset.qr, 130));
 }
 

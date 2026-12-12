@@ -11,6 +11,7 @@
 <main class="wrap" id="content"><p class="msg">Завантаження…</p></main>
 <div id="footer"></div>
 
+<script src="config.js"></script>
 <script src="app.js"></script>
 <script>
 header("films"); footer();
@@ -36,7 +37,7 @@ const tabLabel = d => {
   try {
     const [m, sessions] = await Promise.all([api("/movies/" + id), api("/sessions?movieId=" + id)]);
     try {
-      const tickets = await api("/tickets");
+      const tickets = await api("/tickets/availability");
       tickets.filter(t => !isCancelled(t.status))
              .forEach(t => taken.set(t.sessionId, (taken.get(t.sessionId) || 0) + 1));
     } catch {}

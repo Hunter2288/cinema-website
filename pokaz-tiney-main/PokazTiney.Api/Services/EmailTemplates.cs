@@ -1,0 +1,29 @@
+using System.Text.Encodings.Web;
+
+namespace PokazTiney.Api.Services;
+
+public static class EmailTemplates
+{
+    public static (string Subject, string Html) PasswordReset(string link) =>
+        ("Відновлення пароля", $"<p>Щоб створити новий пароль, відкрийте посилання протягом 30 хвилин:</p><p><a href=\"{HtmlEncoder.Default.Encode(link)}\">Відновити пароль</a></p>");
+
+    public static (string Subject, string Html) Invitation(string link) =>
+        ("Запрошення до Показ тіней", $"<p>Для завершення реєстрації створіть пароль за посиланням (діє 30 хвилин):</p><p><a href=\"{HtmlEncoder.Default.Encode(link)}\">Створити пароль</a></p>");
+
+    public static (string Subject, string Html) TicketOrder(string number, string movieTitle, IEnumerable<string> seats, DateTime startTime)
+    {
+        var safeTitle = HtmlEncoder.Default.Encode(movieTitle);
+        var safeSeats = HtmlEncoder.Default.Encode(string.Join(", ", seats));
+        var safeNumber = HtmlEncoder.Default.Encode(number);
+        return ($"Квитки за замовленням {safeNumber}", $"<p>Дякуємо за оплату квитків на фільм <b>{safeTitle}</b>.</p><p>Замовлення: {safeNumber}<br>Місця: {safeSeats}<br>Початок сеансу: {startTime:dd.MM.yyyy HH:mm}</p>");
+    }
+
+    public static (string Subject, string Html) RequestDecision(string contactName, int requestId, bool rejected, string? reason)
+    {
+        var safeName = HtmlEncoder.Default.Encode(contactName);
+        var safeNumber = $"ЗП-{requestId:D4}";
+        var safeReason = string.IsNullOrWhiteSpace(reason) ? "" : $"<p><b>Причина:</b> {HtmlEncoder.Default.Encode(reason)}</p>";
+        var decision = rejected ? "відхилено" : "підтверджено";
+        return ($"Заявка {safeNumber}: {decision}", $"<p>Вітаємо, {safeName}!</p><p>Вашу заявку {safeNumber} на мобільний показ {decision}.</p>{safeReason}<p>Команда «Показ тіней»</p>");
+    }
+}

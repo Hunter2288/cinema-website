@@ -1,4 +1,6 @@
 ﻿using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,7 @@ public record DeleteAccountRequest(string Password);
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = "AuthenticatedUsers")]
 public class UsersController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -29,10 +32,14 @@ public class UsersController : ControllerBase
         catch (FormatException) { return false; }
     }
 
+    private bool IsCurrentUser(int id) =>
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == id;
+
     // GET: api/users/5
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id, CancellationToken cancellationToken)
     {
+        if (!IsCurrentUser(id)) return Forbid();
         var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         return user is null ? NotFound() : Ok(UserShape.From(user));
     }
@@ -41,6 +48,7 @@ public class UsersController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateProfileRequest dto, CancellationToken cancellationToken)
     {
+        if (!IsCurrentUser(id)) return Forbid();
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return NotFound();
 
@@ -80,6 +88,7 @@ public class UsersController : ControllerBase
     [HttpPost("{id:int}/password")]
     public async Task<IActionResult> ChangePassword(int id, ChangePasswordRequest dto, CancellationToken cancellationToken)
     {
+        if (!IsCurrentUser(id)) return Forbid();
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return NotFound();
         if (!Verify(user, dto.OldPassword ?? "")) return Unauthorized("Поточний пароль невірний.");
@@ -94,6 +103,7 @@ public class UsersController : ControllerBase
     [HttpPost("{id:int}/delete")]
     public async Task<IActionResult> DeleteAccount(int id, DeleteAccountRequest dto, CancellationToken cancellationToken)
     {
+        if (!IsCurrentUser(id)) return Forbid();
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return NotFound();
         if (!Verify(user, dto.Password ?? "")) return Unauthorized("Пароль невірний.");

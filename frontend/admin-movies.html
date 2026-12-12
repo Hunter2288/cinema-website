@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог фільмів — адмін-панель</title>
+  <link rel="stylesheet" href="main.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-page">
+  <div id="header"></div>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <p class="admin-sidebar-label">АДМІН-ПАНЕЛЬ</p>
+      <a class="active" href="admin-movies.html">Каталог фільмів</a>
+      <a href="admin-sessions.html">Календар сеансів</a>
+      <a href="admin-orders.html">Замовлення</a>
+      <a href="admin-orders.html#order-stats">Статистика</a>
+      <a href="admin-access.html">Доступи та ролі</a>
+    </aside>
+    <main class="admin-content">
+      <div class="admin-title-row">
+        <div><h1>Каталог фільмів</h1><p>Додавання, редагування та видалення фільмів</p></div>
+        <button class="admin-primary" id="add-movie">+ Додати фільм</button>
+      </div>
+      <div class="admin-tabs"><button class="selected" type="button">Список</button><a href="admin-sessions.html">Календар сеансів</a></div>
+      <div class="admin-filters">
+        <input id="search" type="search" placeholder="Пошук за назвою" aria-label="Пошук за назвою">
+        <select id="genre" aria-label="Фільтр жанру"><option value="">Усі жанри</option></select>
+        <select id="status" aria-label="Фільтр статусу">
+          <option value="">Усі статуси</option><option value="Published">Опубліковано</option>
+          <option value="Draft">Чернетка</option><option value="Archived">Архів</option>
+        </select>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr>
+            <th class="check-col"><input id="select-page" type="checkbox" aria-label="Вибрати всі на сторінці"></th>
+            <th colspan="2">ПОСТЕР</th><th>НАЗВА</th><th>ЖАНР</th><th>РІК</th><th>ТРИВАЛ.</th><th>СТАТУС</th><th>СЕАНСІВ</th><th>ДІЇ</th>
+          </tr></thead>
+          <tbody id="movie-rows"><tr><td colspan="10" class="admin-loading">Завантаження…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="admin-pager"><span id="result-count"></span><div><button id="page-prev" aria-label="Попередня сторінка">‹</button><span id="page-numbers"></span><button id="page-next" aria-label="Наступна сторінка">›</button></div></div>
+      <div class="admin-bulk-actions">
+        <button id="bulk-publish">Опублікувати вибрані</button>
+        <button id="bulk-archive">В архів</button>
+        <button class="danger" id="bulk-delete">Видалити вибрані</button>
+      </div>
+      <p id="admin-message" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <dialog class="admin-dialog" id="movie-dialog">
+    <form id="movie-form">
+      <div class="dialog-heading"><h2 id="dialog-title">Додати фільм</h2><button id="dialog-close" type="button" aria-label="Закрити">×</button></div>
+      <div class="movie-form-grid">
+        <label>Назва<input name="title" required maxlength="200"></label>
+        <label>Жанр<input name="genre" required maxlength="50"></label>
+        <label>Рік<input name="year" type="number" min="1888" max="2200"></label>
+        <label>Тривалість, хв<input name="durationMinutes" type="number" min="1" max="600" required></label>
+        <label>Вікове обмеження<input name="ageRating" placeholder="16+" maxlength="10"></label>
+        <label>Статус<select name="publicationStatus"><option value="Draft">Чернетка</option><option value="Published">Опубліковано</option><option value="Archived">Архів</option></select></label>
+        <label>Постер URL<input name="posterUrl" type="url"></label>
+        <label>Трейлер URL<input name="trailerUrl" type="url"></label>
+        <label>Режисер<input name="director"></label>
+        <label>Країна<input name="country"></label>
+        <label>Мова<input name="language"></label>
+        <label>Формат<input name="format"></label>
+        <label>Рейтинг IMDb<input name="rating" type="number" min="0" max="10" step="0.1"></label>
+        <label>Дата релізу<input name="releaseDate" type="date"></label>
+        <label class="full-width">У ролях<input name="cast"></label>
+        <label class="full-width">Опис<textarea name="description" required rows="4"></textarea></label>
+        <label class="full-width">Кадри (URL через ;)<input name="stills"></label>
+        <label class="full-width">Фон URL<input name="backdropUrl" type="url"></label>
+      </div>
+      <div class="dialog-actions"><button class="admin-secondary" id="dialog-cancel" type="button">Скасувати</button><button class="admin-primary" type="submit">Зберегти</button></div>
+    </form>
+  </dialog>
+  <dialog class="admin-delete-dialog" id="delete-dialog">
+    <div class="delete-heading"><h2 id="delete-title"></h2><button id="delete-close" type="button" aria-label="Закрити">×</button></div>
+    <p><b>Цю дію неможливо скасувати.</b></p>
+    <p id="delete-session-impact" class="admin-muted"></p>
+    <div id="delete-booking-impact" class="delete-impact"></div>
+    <label class="delete-ack"><input type="checkbox" id="delete-acknowledge"> Розумію наслідки</label>
+    <div class="delete-actions"><button class="admin-secondary" id="delete-cancel" type="button">Скасувати</button><button class="admin-primary" id="delete-confirm" type="button" disabled>Видалити назавжди</button><button class="admin-primary" id="delete-archive" type="button" hidden>В архів</button></div>
+  </dialog>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="admin-movies.js"></script>
+</body>
+</html>
