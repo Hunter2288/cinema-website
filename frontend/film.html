@@ -14,15 +14,17 @@
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="session-date-time.js"></script>
+<script src="session-venues.js"></script>
 <script>
 header("films"); footer();
 
 const $ = i => document.getElementById(i);
 const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime } = window.sessionDateTime;
+const { filterSessionsByVenue, getVenueOptions } = window.sessionVenues;
 const id = Number(new URLSearchParams(location.search).get("id"));
 const box = $("content");
 const TOTAL_SEATS = 40;               // 5 рядів × 8 місць
-let rating = 5, upcoming = [], taken = new Map(), day = "all", loc = "";
+let rating = 5, upcoming = [], taken = new Map(), day = "all", venue = "";
 
 const plural = (n, f) => {
   const a = n % 10, b = n % 100;
@@ -61,7 +63,7 @@ function draw(m) {
   const stills = (m.stills || "").split(";").map(s => s.trim()).filter(Boolean).slice(0, 4);
   const metaLine = [durText(m.durationMinutes), m.ageRating, m.year, m.country].filter(Boolean).join(" · ");
   const days = [...new Set(upcoming.map(s => sessionDayKey(s.startTime)))].slice(0, 7);
-  const locs = [...new Set(upcoming.map(s => s.location).filter(Boolean))];
+  const venues = getVenueOptions(upcoming);
 
   box.innerHTML = `
     <div class="film">
@@ -93,8 +95,8 @@ function draw(m) {
           <button class="dtab on" data-d="all">Усі</button>
           ${days.map(d => `<button class="dtab" data-d="${d}">${tabLabel(d)}</button>`).join("")}
         </div>
-        ${locs.length > 1 ? `<select id="locsel" aria-label="Локація"><option value="">Усі локації</option>
-          ${locs.map(l => `<option>${esc(l)}</option>`).join("")}</select>` : ""}
+        ${venues.length > 1 ? `<select id="venuesel" aria-label="Зал / локація"><option value="">Усі зали / локації</option>
+          ${venues.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}</select>` : ""}
       </div>
       <div class="sgrid" id="sgrid"></div>
 
@@ -134,11 +136,25 @@ function draw(m) {
     document.querySelectorAll(".dtab").forEach(x => x.classList.toggle("on", x === b));
     renderSchedule();
   };
-  if ($("locsel")) $("locsel").onchange = e => { loc = e.target.value; renderSchedule(); };
+  if ($("venuesel")) $("venuesel").onchange = e => { venue = e.target.value; renderSchedule(); };
 }
 
 function renderSchedule() {
-  const list = upcoming.filter(s => (day === "all" || sessionDayKey(s.startTime) === day) && (!loc || s.location === loc));
+  const sessionsForDay = upcoming.filter(s => day === "all" || sessionDayKey(s.startTime) === day);
+  const venueOptions = getVenueOptions(sessionsForDay);
+  const venueSelect = $("venuesel");
+  if (venueSelect) {
+    if (venueOptions.length > 1) {
+      if (!venueOptions.some(option => option.value === venue)) venue = "";
+      venueSelect.innerHTML = `<option value="">Усі зали / локації</option>${venueOptions.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}`;
+      venueSelect.value = venue;
+      venueSelect.hidden = false;
+    } else {
+      venue = "";
+      venueSelect.hidden = true;
+    }
+  }
+  const list = filterSessionsByVenue(sessionsForDay, venue);
   const groups = new Map();
   list.forEach(s => {
     const k = sessionDayKey(s.startTime) + "|" + (s.location || "") + "|" + (s.hall || "");
