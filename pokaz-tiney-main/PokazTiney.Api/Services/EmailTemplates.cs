@@ -26,4 +26,15 @@ public static class EmailTemplates
         var decision = rejected ? "відхилено" : "підтверджено";
         return ($"Заявка {safeNumber}: {decision}", $"<p>Вітаємо, {safeName}!</p><p>Вашу заявку {safeNumber} на мобільний показ {decision}.</p>{safeReason}<p>Команда «Показ тіней»</p>");
     }
+
+    public static (string Subject, string Html) NewCorporateRequest(int requestId, DateTime desiredDate,
+        int guestsCount, string location, string? movieTitle)
+    {
+        var number = HtmlEncoder.Default.Encode($"ЗП-{requestId:D4}");
+        var safeLocation = HtmlEncoder.Default.Encode(location);
+        var safeMovie = string.IsNullOrWhiteSpace(movieTitle) ? "не обрано" : HtmlEncoder.Default.Encode(movieTitle);
+        var subject = $"Нова заявка на мобільний показ {number}";
+        var body = $"<p>Надійшла нова заявка на мобільний показ.</p><p>Номер: {number}<br>Дата: {desiredDate:dd.MM.yyyy HH:mm}<br>Глядачів: {guestsCount}<br>Локація: {safeLocation}<br>Фільм: {safeMovie}</p>";
+        return (subject, body);
+    }
 }

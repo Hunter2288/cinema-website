@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
+using PokazTiney.Api.Services;
 using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
@@ -20,10 +21,17 @@ public record CreateCorporateRequest(
 public class CorporateRequestsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<CorporateRequestsController> _logger;
 
-    public CorporateRequestsController(AppDbContext context)
+    public CorporateRequestsController(AppDbContext context, IEmailSender emailSender,
+        IConfiguration configuration, ILogger<CorporateRequestsController> logger)
     {
         _context = context;
+        _emailSender = emailSender;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     private static decimal Estimate(string type, int guests)
@@ -130,6 +138,28 @@ public class CorporateRequestsController : ControllerBase
 
         _context.CorporateRequests.Add(request);
         await _context.SaveChangesAsync(ct);
+
+        var managerEmails = await _context.Users.AsNoTracking()
+            .Where(user => user.Role == UserRole.Manager || user.Role == UserRole.Admin)
+            .Select(user => user.Email)
+            .Distinct()
+            .ToListAsync(ct);
+        if (managerEmails.Count == 0 && !string.IsNullOrWhiteSpace(_configuration["Email:ManagerAddress"]))
+            managerEmails.Add(_configuration["Email:ManagerAddress"]!.Trim());
+
+        if (managerEmails.Count == 0)
+            _logger.LogWarning("No manager recipient is available for request {RequestId} notification.", request.Id);
+        else
+        {
+            var notification = EmailTemplates.NewCorporateRequest(request.Id, request.DesiredDate,
+                request.GuestsCount, request.Location, movieTitle);
+            foreach (var recipient in managerEmails)
+            {
+                if (!await _emailSender.SendAsync(recipient, notification.Subject, notification.Html, ct))
+                    _logger.LogWarning("Could not queue the new request notification for {Recipient}.", recipient);
+            }
+        }
+
         return StatusCode(201, Shape(request, movieTitle, statusToken));
     }
 
