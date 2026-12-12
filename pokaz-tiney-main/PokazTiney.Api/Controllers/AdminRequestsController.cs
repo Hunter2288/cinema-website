@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Data;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
 
@@ -123,10 +124,17 @@ public class AdminRequestsController : ControllerBase
         if (nextStatus == RequestStatus.Rejected && string.IsNullOrWhiteSpace(reason))
             return BadRequest("Для відхилення заявки вкажіть причину.");
 
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var request = await _context.CorporateRequests.FirstOrDefaultAsync(r => r.Id == id, ct);
         if (request is null) return NotFound();
         if (request.Status is RequestStatus.Confirmed or RequestStatus.Rejected)
             return Conflict("Для заявки вже прийнято остаточне рішення.");
+
+        if (nextStatus == RequestStatus.Confirmed && await _context.CorporateRequests.AnyAsync(r =>
+                r.Id != request.Id && r.Status == RequestStatus.Confirmed
+                && r.DesiredDate == request.DesiredDate
+                && r.LocationType == request.LocationType && r.Location == request.Location, ct))
+            return Conflict("На цю дату й час локація вже зайнята іншою підтвердженою заявкою.");
 
         var previousStatus = request.Status;
         request.Status = nextStatus;
@@ -140,6 +148,7 @@ public class AdminRequestsController : ControllerBase
             ChangedAt = DateTime.UtcNow
         });
         await _context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return Ok(new { id = request.Id, status = request.Status.ToString() });
     }

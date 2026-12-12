@@ -80,7 +80,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CorporateRequests");
+                    b.ToTable("CorporateRequests", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Movie", b =>
@@ -147,7 +147,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Movies");
+                    b.ToTable("Movies", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.RequestStatusHistory", b =>
@@ -180,7 +180,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasIndex("RequestId");
 
-                    b.ToTable("RequestStatusHistory");
+                    b.ToTable("RequestStatusHistory", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Review", b =>
@@ -213,7 +213,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Reviews");
+                    b.ToTable("Reviews", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Session", b =>
@@ -246,7 +246,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasIndex("MovieId");
 
-                    b.ToTable("Sessions");
+                    b.ToTable("Sessions", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Ticket", b =>
@@ -302,7 +302,7 @@ namespace PokazTiney.Api.Migrations
                         .IsUnique()
                         .HasFilter("[Status] <> 2");
 
-                    b.ToTable("Tickets");
+                    b.ToTable("Tickets", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.User", b =>
@@ -355,7 +355,7 @@ namespace PokazTiney.Api.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.RequestStatusHistory", b =>

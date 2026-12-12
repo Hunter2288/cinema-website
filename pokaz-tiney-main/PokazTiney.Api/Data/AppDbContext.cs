@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace PokazTiney.Api.Data;
 
@@ -28,5 +27,6 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Session>()
             .Property(s => s.Price)
             .HasPrecision(10, 2);
+
     }
 }
