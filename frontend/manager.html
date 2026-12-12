@@ -71,10 +71,23 @@ async function showDetail(id) {
     <p><b>Подія:</b> ${esc(r.eventType)} · ${r.guestsCount} гостей</p><p><b>Локація:</b> ${esc(r.location)} (${esc(r.locationType)})</p>
     <p><b>Дата:</b> ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p><p><b>Фільм:</b> ${esc(r.movieTitle || "—")}</p>
     <p><b>Коментар:</b> ${esc(r.comment || "—")}</p><p><b>Орієнтовна вартість:</b> ${price(r.estimatedPrice)}</p>
+    <div id="equipment" class="mgr-actions">Завантаження доступності обладнання…</div>
     ${["New", "UnderReview"].includes(r.status) ? '<div class="mgr-actions"><button class="btn" id="confirm">Підтвердити</button><button class="btn line" id="reject">Відхилити</button></div>' : ""}
     <div class="mgr-history"><h3>Історія рішень</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || "Створено")} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.reason ? `<br>Причина: ${esc(h.reason)}` : ""}</p>`).join("") : '<p class="msg">Рішень ще немає.</p>'}</div>`;
   if ($("confirm")) $("confirm").onclick = () => decide("confirm");
   if ($("reject")) $("reject").onclick = () => { const reason = prompt("Вкажіть причину відхилення заявки:"); if (reason?.trim()) decide("reject", reason.trim()); };
+  const kits = await api(`/admin/requests/${id}/equipment`);
+  $("equipment").innerHTML = `<label>Комплект обладнання
+    <select id="kit"><option value="">Не призначено</option>${kits.map(k => `<option value="${k.kitNumber}" ${k.kitNumber === r.equipmentKitNumber ? "selected" : ""} ${!k.available ? "disabled" : ""}>Комплект ${k.kitNumber}${k.available ? " · вільний" : " · зайнятий"}</option>`).join("")}</select>
+    </label><button class="btn line" id="save-kit">Зберегти комплект</button>`;
+  $("save-kit").onclick = async () => {
+    try {
+      const value = $("kit").value;
+      await api(`/admin/requests/${id}/equipment`, { method: "PUT", body: JSON.stringify({ kitNumber: value ? Number(value) : null }) });
+      toast("Комплект обладнання оновлено.");
+      await showDetail(id);
+    } catch (e) { toast(e.message); }
+  };
   await loadList();
 }
 async function decide(action, reason) {
