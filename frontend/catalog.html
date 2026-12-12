@@ -50,7 +50,9 @@ Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
     const now = new Date();
     const list = all.filter(m => {
       if (!q && m.releaseDate && new Date(m.releaseDate) > now) return false;
-      if (!m.title.toLowerCase().includes(q)) return false;
+      const titleMatches = m.title.toLocaleLowerCase("uk-UA").includes(q);
+      const genreMatches = genresOf(m).some(g => g.toLocaleLowerCase("uk-UA").includes(q));
+      if (!titleMatches && !genreMatches) return false;
       if (genreFilter.value && !genresOf(m).some(g => g.toLowerCase() === genreFilter.value.toLowerCase())) return false;
       if (dateFilter.value && !sessions.some(s => s.movieId === m.id && new Date(s.startTime) > now && dateKey(s.startTime) === dateFilter.value)) return false;
       return true;
