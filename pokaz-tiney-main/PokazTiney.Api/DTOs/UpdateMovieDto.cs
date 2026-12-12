@@ -23,7 +23,7 @@ public class UpdateMovieDto
     public string? Language { get; set; }
     public string? Format { get; set; }
     public string? Country { get; set; }
-    [Range(0, 10)]
+    [Range(0.0, 10.0)]
     public double? Rating { get; set; }
     public string? Stills { get; set; }
     public string? AgeRating { get; set; }
