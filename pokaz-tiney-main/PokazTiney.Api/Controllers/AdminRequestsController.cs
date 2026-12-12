@@ -1,0 +1,72 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using PokazTiney.Api.Data;
+using PokazTiney.Api.Models;
+
+namespace PokazTiney.Api.Controllers;
+
+[ApiController]
+[Authorize(Roles = "Admin,Manager")]
+[Route("api/admin/requests")]
+public class AdminRequestsController : ControllerBase
+{
+    private readonly AppDbContext _context;
+
+    public AdminRequestsController(AppDbContext context) => _context = context;
+
+    [HttpGet]
+    public async Task<IActionResult> List(
+        [FromQuery] string? status,
+        [FromQuery] string? search,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25,
+        CancellationToken ct = default)
+    {
+        if (page < 1 || pageSize < 1 || pageSize > 100)
+            return BadRequest("page має бути не менше 1, а pageSize — від 1 до 100.");
+
+        var query = _context.CorporateRequests.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!Enum.TryParse<RequestStatus>(status, true, out var parsedStatus))
+                return BadRequest("Невідомий статус заявки.");
+            query = query.Where(r => r.Status == parsedStatus);
+        }
+
+        if (from.HasValue) query = query.Where(r => r.DesiredDate >= from.Value);
+        if (to.HasValue) query = query.Where(r => r.DesiredDate < to.Value);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(r => r.ContactName.Contains(term)
+                || r.ContactEmail.Contains(term)
+                || r.ContactPhone.Contains(term)
+                || r.Location.Contains(term));
+        }
+
+        var total = await query.CountAsync(ct);
+        var rows = await query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(r => new
+            {
+                id = r.Id,
+                number = "ЗП-" + r.Id.ToString("D4"),
+                contactName = r.ContactName,
+                contactPhone = r.ContactPhone,
+                contactEmail = r.ContactEmail,
+                location = r.Location,
+                locationType = r.LocationType,
+                eventType = r.EventType,
+                desiredDate = r.DesiredDate,
+                guestsCount = r.GuestsCount,
+                status = r.Status.ToString(),
+                estimatedPrice = r.EstimatedPrice,
+                createdAt = r.CreatedAt
+            }).ToListAsync(ct);
+
+        return Ok(new { items = rows, page, pageSize, total, totalPages = (int)Math.Ceiling(total / (double)pageSize) });
+    }
+}
