@@ -158,12 +158,22 @@ async function send() {
       movieId: st.movieId, userId: USER_ID, locationType: st.loc, address: $("addr").value.trim(),
       guests: Number(st.guests), eventType: st.event, name, phone, email,
       desiredDate: `${date}T${st.time}:00`, comment: $("comment").value.trim() }) });
+    const savedRequests = JSON.parse(localStorage.getItem("privateRequests") || "[]");
+    const updatedRequests = JSON.stringify([
+      { id: r.id, number: r.number, statusToken: r.statusToken },
+      ...savedRequests.filter(request => request.id !== r.id)
+    ]);
+    try { localStorage.setItem("privateRequests", updatedRequests); }
+    catch { sessionStorage.setItem("privateRequests", updatedRequests); }
     location.href = "private.html?done=" + r.id;
   } catch (err) { toast(err.detail || "Не вдалося надіслати заявку"); $("send").disabled = false; }
 }
 
 async function showDone() {
-  const r = await api("/corporaterequests/" + doneId);
+  const savedRequests = JSON.parse(localStorage.getItem("privateRequests") || sessionStorage.getItem("privateRequests") || "[]");
+  const savedRequest = savedRequests.find(request => request.id === doneId);
+  const token = savedRequest?.statusToken;
+  const r = await api(`/corporaterequests/${doneId}${token ? `?statusToken=${encodeURIComponent(token)}` : ""}`);
   const [t, c] = RST[r.status] || [r.status, ""];
   const d = new Date(r.desiredDate);
   const when = `${d.toLocaleDateString("uk-UA")}, ${fmtTime(d)}`;
@@ -185,7 +195,7 @@ async function showDone() {
     </div>
     <div class="nbtns" style="justify-content:center">
       <a class="btn white" href="index.html">На головну</a>
-      <a class="btn dark" href="profile.html#reqs">Подивитись статус</a>
+      <a class="btn dark" href="my-requests.html">Мої заявки</a>
     </div>
   </div>`;
 }

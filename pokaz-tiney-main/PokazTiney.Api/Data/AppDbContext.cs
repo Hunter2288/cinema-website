@@ -35,6 +35,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<CorporateRequest>()
             .ToTable(t => t.HasCheckConstraint("CK_CR_EquipmentKitNumber", "[EquipmentKitNumber] IS NULL OR [EquipmentKitNumber] BETWEEN 1 AND 3"));
+        modelBuilder.Entity<CorporateRequest>().Property(r => r.StatusTokenHash).HasMaxLength(64);
 
         modelBuilder.Entity<SeatHold>()
             .HasIndex(h => new { h.SessionId, h.SeatNumber }).IsUnique();

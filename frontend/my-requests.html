@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мої заявки — Показ тіней</title>
+  <link rel="stylesheet" href="main.css">
+</head>
+<body>
+<div id="header"></div>
+<main class="wrap" style="padding-block:40px;max-width:900px">
+  <div class="shead"><div><h1>Мої заявки</h1><p class="subh">Перевірте стан заявок на приватний кінопоказ</p></div><a class="btn" href="private.html">Нова заявка</a></div>
+  <div id="requests" aria-live="polite"><p class="msg">Завантаження…</p></div>
+</main>
+<div id="footer"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+header("private"); footer();
+
+const root = document.getElementById("requests");
+const statuses = {
+  New: "Очікує відповіді",
+  UnderReview: "Розглядається",
+  Confirmed: "Підтверджено",
+  Rejected: "Відхилено"
+};
+const savedRequests = () => {
+  try { return JSON.parse(localStorage.getItem("privateRequests") || sessionStorage.getItem("privateRequests") || "[]"); }
+  catch { return []; }
+};
+
+async function loadRequests() {
+  let requests;
+  if (USER_ID) {
+    requests = await api(`/corporaterequests?userId=${encodeURIComponent(USER_ID)}`);
+  } else {
+    const saved = savedRequests();
+    if (!saved.length) {
+      root.innerHTML = `<p class="msg">Заявок поки немає. Надішліть заявку, щоб стежити за її статусом на цьому пристрої.</p>`;
+      return;
+    }
+    const results = await Promise.allSettled(saved.map(item =>
+      api(`/corporaterequests/${encodeURIComponent(item.id)}?statusToken=${encodeURIComponent(item.statusToken || "")}`)));
+    requests = results.filter(result => result.status === "fulfilled").map(result => result.value);
+  }
+
+  root.innerHTML = requests.length ? requests.map(request => `
+    <article class="card" style="margin:12px 0">
+      <div class="shead"><div><h2>Заявка №${esc(request.number)}</h2>
+        <p class="subh">${esc(fmtDateFull(request.desiredDate))} · ${esc(request.location)} · ${request.guestsCount} гостей</p>
+      </div><span class="stbadge">${esc(statuses[request.status] || request.status)}</span></div>
+      ${request.status === "Rejected" && request.history?.find(item => item.status === "Rejected")?.reason
+        ? `<p>${esc(request.history.find(item => item.status === "Rejected").reason)}</p>` : ""}
+    </article>`).join("") : `<p class="msg">Заявок поки немає.</p>`;
+}
+
+loadRequests().catch(error => showError(root, error));
+</script>
+</body>
+</html>
