@@ -15,11 +15,13 @@
 <script src="app.js"></script>
 <script src="session-date-time.js"></script>
 <script src="seat-map-availability.js"></script>
+<script src="booking-rules.js"></script>
 <script>
 header("films"); footer();
 
 const $ = id => document.getElementById(id);
 const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime } = window.sessionDateTime;
+const { maxOrderSeats, canAddSeat, vipSeatPrice } = window.bookingRules;
 const qs = new URLSearchParams(location.search);
 const box = $("content");
 const selected = new Set();
@@ -30,8 +32,9 @@ const availabilityPolls = new Set();
 let movie, sessions = [], session, taken = new Map(), type = "std", holdLeft = 0, holdTimer = null, loadedSessionId = null;
 
 const stdPrice = () => Number(session.price);
-const vipPrice = () => stdPrice() + VIP_EXTRA;
+const vipPrice = () => vipSeatPrice(stdPrice());
 const seatPrice = c => isVipSeat(c) ? vipPrice() : stdPrice();
+const bookingPrice = value => `${Number(value).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} грн`;
 const byTime = (a, b) => new Date(a.startTime) - new Date(b.startTime);
 
 (async () => {
@@ -143,6 +146,7 @@ function draw() {
         await releaseSeat(session.id, code);
         selected.delete(code); ownedHolds.delete(code);
       } else {
+        if (!canAddSeat(selected.size)) { toast(`Максимум ${maxOrderSeats} місць за замовлення`); return; }
         const hold = await api("/tickets/holds", { method: "POST", body: JSON.stringify({ sessionId: session.id, seatNumber: code, holdToken }) });
         selected.add(code); ownedHolds.set(code, hold.expiresAt);
       }
@@ -192,9 +196,9 @@ function fillTimes() {
 
 function fillTypes() {
   $("ysel").innerHTML =
-    `<option value="std" ${type === "std" ? "selected" : ""}>Стандарт · ${price(stdPrice())}</option>` +
-    `<option value="vip" ${type === "vip" ? "selected" : ""}>VIP · ${price(vipPrice())}</option>`;
-  $("vipLeg").textContent = "VIP · " + price(vipPrice());
+    `<option value="std" ${type === "std" ? "selected" : ""}>Стандарт · ${bookingPrice(stdPrice())}</option>` +
+    `<option value="vip" ${type === "vip" ? "selected" : ""}>VIP · ${bookingPrice(vipPrice())}</option>`;
+  $("vipLeg").textContent = "VIP · " + bookingPrice(vipPrice());
 }
 
 async function loadSession(s) {
@@ -264,8 +268,8 @@ function updateSummary() {
   $("s-time").textContent = sessionTime(session.startTime);
   $("s-loc").textContent = [session.location, session.hall].filter(Boolean).join(" · ") || "—";
   $("s-seats").textContent = seats.length ? seatsText(seats) : "—";
-  $("s-fee").textContent = seats.length ? price(fee) : "—";
-  $("s-total").textContent = price(sub + fee);
+  $("s-fee").textContent = seats.length ? bookingPrice(fee) : "—";
+  $("s-total").textContent = bookingPrice(sub + fee);
   $("buy").disabled = !seats.length;
 }
 
