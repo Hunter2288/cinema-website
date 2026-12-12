@@ -82,7 +82,7 @@ function todaySection(sessions) {
   if (!list.length) return "";
   const showDate = title !== "Сеанси сьогодні";
   return `<section class="block" id="schedule"><div class="wrap">
-    <div class="shead"><h2>${title}</h2><a class="btn teal" href="catalog.html">Увесь розклад</a></div>
+    <div class="shead"><h2>${title}</h2><a class="btn teal" href="schedule.html">Увесь розклад</a></div>
     <div class="today">${list.map(s => `
       <a class="tcard" href="booking.html?session=${s.id}">
         <div class="trow"><b class="ttime">${fmtTime(s.startTime)}</b><span class="pill-red">Квитки</span></div>

@@ -149,7 +149,7 @@ function header(active) {
           <button class="ddbtn" type="button">Фільми <i>▾</i></button>
           <div class="ddmenu"><a href="catalog.html">Зараз у прокаті</a><a href="index.html#soon">Скоро у прокаті</a></div>
         </div>
-        <a href="index.html#schedule">Розклад сеансів</a>
+        <a href="schedule.html">Розклад сеансів</a>
         <a href="index.html#soon">Незабаром у кіно</a>
         ${USER && ["Manager", "Admin"].includes(USER.role) ? '<a href="manager.html">Заявки</a>' : ""}
         ${USER && USER.role === "Admin" && active !== "admin" ? '<a href="admin-movies.html">Адмін-панель</a>' : ""}
