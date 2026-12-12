@@ -64,17 +64,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
-if (allowedOrigins.Any(origin => origin == "*"
-    || !Uri.TryCreate(origin, UriKind.Absolute, out var uri)
-    || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
-    || uri.AbsolutePath != "/"
-    || !string.IsNullOrEmpty(uri.Query)
-    || !string.IsNullOrEmpty(uri.Fragment)))
-    throw new InvalidOperationException("Cors:AllowedOrigins must contain only explicit HTTP or HTTPS origins, without paths or wildcards.");
-
-builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddConfiguredCors(builder.Configuration);
 
 var app = builder.Build();
 
