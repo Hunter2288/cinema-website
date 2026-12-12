@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
@@ -34,8 +36,9 @@ public static class TicketHolds
 }
 
 public record CreateOrderRequest(int SessionId, List<string> Seats, int? UserId, string Email, string Phone);
-public record PayRequest(string Method, string? Email);
-public record PromoRequest(string Code);
+public record PayRequest(string Method, string? Email, string? AccessEmail);
+public record PromoRequest(string Code, string? Email);
+public record CancelOrderRequest(string? Email);
 
 [ApiController]
 [Route("api/[controller]")]
@@ -102,6 +105,27 @@ public class OrdersController : ControllerBase
         };
     }
 
+    private async Task<bool> CanAccessOrderAsync(string number, string? guestEmail, CancellationToken ct)
+    {
+        var email = guestEmail?.Trim().ToLowerInvariant();
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+        {
+            if (await _context.Tickets.AnyAsync(t => t.OrderNumber == number && t.UserId == currentUserId, ct))
+                return true;
+
+            var currentEmail = User.FindFirstValue(ClaimTypes.Name)?.ToLowerInvariant();
+            if (string.IsNullOrEmpty(email) || !string.Equals(email, currentEmail, StringComparison.Ordinal))
+                return false;
+        }
+
+        if (string.IsNullOrEmpty(email)) return false;
+        return await _context.Tickets.AnyAsync(
+            t => t.OrderNumber == number && t.ContactEmail == email && t.User.PasswordHash == "", ct);
+    }
+
+    private IActionResult OrderAccessDenied() =>
+        User.Identity?.IsAuthenticated == true ? Forbid() : Unauthorized();
+
     private async Task<object?> BuildAsync(string number, CancellationToken ct)
     {
         var tickets = await _context.Tickets.AsNoTracking()
@@ -138,15 +162,21 @@ public class OrdersController : ControllerBase
             .ToListAsync(ct);
         if (taken.Count > 0) return Conflict("Місце вже зайняте: " + string.Join(", ", taken) + ".");
 
-        User? user = null;
+        User? user;
         if (dto.UserId.HasValue)
-            user = await _context.Users.FirstOrDefaultAsync(u => u.Id == dto.UserId.Value, ct);
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId)
+                || currentUserId != dto.UserId.Value)
+                return Forbid();
 
-        if (user is null)
+            user = await _context.Users.FirstOrDefaultAsync(u => u.Id == currentUserId, ct);
+            if (user is null) return Unauthorized();
+        }
+        else
         {
             user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
             if (user is not null && user.PasswordHash != "")
-                return Conflict("Цей email уже зареєстровано. Увійдіть в акаунт.");
+                return Conflict("\u0426\u0435\u0439 email \u0443\u0436\u0435 \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u043e\u0432\u0430\u043d\u043e. \u0423\u0432\u0456\u0439\u0434\u0456\u0442\u044c \u0432 \u0430\u043a\u0430\u0443\u043d\u0442.");
 
             if (user is null)
             {
@@ -192,8 +222,9 @@ public class OrdersController : ControllerBase
 
     // GET: api/orders/PT-123456
     [HttpGet("{number}")]
-    public async Task<IActionResult> Get(string number, CancellationToken ct)
+    public async Task<IActionResult> Get(string number, [FromQuery] string? email, CancellationToken ct)
     {
+        if (!await CanAccessOrderAsync(number, email, ct)) return OrderAccessDenied();
         await TicketHolds.ExpireAsync(_context, ct);
         var order = await BuildAsync(number, ct);
         return order is null ? NotFound() : Ok(order);
@@ -201,12 +232,17 @@ public class OrdersController : ControllerBase
 
     // GET: api/orders?userId=1
     [HttpGet]
+    [Authorize]
     public async Task<IActionResult> List([FromQuery] int userId, CancellationToken ct)
     {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+            return Unauthorized();
+        if (userId != currentUserId) return Forbid();
+
         await TicketHolds.ExpireAsync(_context, ct);
         var tickets = await _context.Tickets.AsNoTracking()
             .Include(t => t.Session).ThenInclude(s => s.Movie)
-            .Where(t => t.UserId == userId && t.OrderNumber != null)
+            .Where(t => t.UserId == currentUserId && t.OrderNumber != null)
             .OrderByDescending(t => t.Id)
             .ToListAsync(ct);
 
@@ -221,6 +257,7 @@ public class OrdersController : ControllerBase
     [HttpPost("{number}/promo")]
     public async Task<IActionResult> Promo(string number, PromoRequest dto, CancellationToken ct)
     {
+        if (!await CanAccessOrderAsync(number, dto.Email, ct)) return OrderAccessDenied();
         await TicketHolds.ExpireAsync(_context, ct);
         if ((dto.Code ?? "").Trim().ToUpperInvariant() != "TINI10")
             return BadRequest("Невірний промокод.");
@@ -239,6 +276,7 @@ public class OrdersController : ControllerBase
     [HttpPost("{number}/pay")]
     public async Task<IActionResult> Pay(string number, PayRequest dto, CancellationToken ct)
     {
+        if (!await CanAccessOrderAsync(number, dto.AccessEmail ?? dto.Email, ct)) return OrderAccessDenied();
         await TicketHolds.ExpireAsync(_context, ct);
 
         var tickets = await _context.Tickets.Where(t => t.OrderNumber == number).ToListAsync(ct);
@@ -268,8 +306,9 @@ public class OrdersController : ControllerBase
 
     // POST: api/orders/PT-123456/cancel
     [HttpPost("{number}/cancel")]
-    public async Task<IActionResult> Cancel(string number, CancellationToken ct)
+    public async Task<IActionResult> Cancel(string number, [FromBody] CancelOrderRequest? dto, CancellationToken ct)
     {
+        if (!await CanAccessOrderAsync(number, dto?.Email, ct)) return OrderAccessDenied();
         var tickets = await _context.Tickets.Where(t => t.OrderNumber == number).ToListAsync(ct);
         if (tickets.Count == 0) return NotFound();
 

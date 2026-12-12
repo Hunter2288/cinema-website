@@ -146,6 +146,7 @@ function draw() {
     try {
       const order = await api("/orders", { method: "POST",
         body: JSON.stringify({ sessionId: session.id, seats: [...selected], userId: USER_ID, email, phone }) });
+      sessionStorage.setItem("orderEmail:" + order.number, email);
       location.href = "payment.html?order=" + encodeURIComponent(order.number);
     } catch (err) {
       toast(err.detail || "Не вдалося забронювати");

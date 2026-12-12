@@ -2,7 +2,10 @@ const API = "http://localhost:5289/api";
 
 // ---------- користувач ----------
 function currentUser() {
-  try { return JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "null"); }
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || sessionStorage.getItem("user") || "null");
+    return user && user.accessToken ? user : null;
+  }
   catch { return null; }
 }
 function logout() {

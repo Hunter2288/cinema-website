@@ -18,13 +18,19 @@ header("films"); footer();
 const $ = id => document.getElementById(id);
 const box = $("content");
 const num = new URLSearchParams(location.search).get("order");
+const orderEmailKey = "orderEmail:" + (num || "");
+let accessEmail = USER && USER.accessToken ? "" : (sessionStorage.getItem(orderEmailKey) || "").trim();
+if (!USER?.accessToken && !accessEmail) {
+  accessEmail = (prompt("\u0412\u0432\u0435\u0434\u0456\u0442\u044c email, \u0432\u043a\u0430\u0437\u0430\u043d\u0438\u0439 \u043f\u0456\u0434 \u0447\u0430\u0441 \u0431\u0440\u043e\u043d\u044e\u0432\u0430\u043d\u043d\u044f:") || "").trim();
+  if (accessEmail) sessionStorage.setItem(orderEmailKey, accessEmail);
+}
 let order, method = "card", timer = null;
 
 const shortDate = d => cap(new Date(d).toLocaleDateString("uk-UA", { weekday: "short", day: "numeric", month: "short" }));
 const luhn = s => { let sum = 0, alt = false; for (let i = s.length - 1; i >= 0; i--) { let n = +s[i]; if (alt) { n *= 2; if (n > 9) n -= 9; } sum += n; alt = !alt; } return sum % 10 === 0; };
 
 (async () => {
-  try { order = await api("/orders/" + encodeURIComponent(num || "")); }
+  try { order = await api("/orders/" + encodeURIComponent(num || "") + "?email=" + encodeURIComponent(accessEmail)); }
   catch (e) {
     box.innerHTML = `<p class="msg err">Замовлення не знайдено. <a href="catalog.html" style="text-decoration:underline">До каталогу</a></p>`;
     return;
@@ -98,7 +104,7 @@ function draw() {
 
   $("apply").onclick = async () => {
     try {
-      order = await api(`/orders/${encodeURIComponent(num)}/promo`, { method: "POST", body: JSON.stringify({ code: $("promo").value }) });
+      order = await api(`/orders/${encodeURIComponent(num)}/promo`, { method: "POST", body: JSON.stringify({ code: $("promo").value, email: accessEmail || order.email }) });
       toast("Промокод застосовано");
       sumUp();
     } catch (err) { toast(err.detail || "Не вдалося застосувати промокод"); }
@@ -155,7 +161,11 @@ async function pay() {
   $("pay").textContent = "Обробка…";
   try {
     await new Promise(r => setTimeout(r, method === "card" ? 900 : 300));   // імітація банку
-    await api(`/orders/${encodeURIComponent(num)}/pay`, { method: "POST", body: JSON.stringify({ method, email }) });
+    await api(`/orders/${encodeURIComponent(num)}/pay`, { method: "POST", body: JSON.stringify({ method, email, accessEmail: accessEmail || order.email }) });
+    if (email) {
+      accessEmail = email;
+      sessionStorage.setItem(orderEmailKey, email);
+    }
     clearInterval(timer);
     location.href = "ticket.html?order=" + encodeURIComponent(num);
   } catch (err) {
