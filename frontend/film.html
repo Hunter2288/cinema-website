@@ -13,10 +13,12 @@
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="session-date-time.js"></script>
 <script>
 header("films"); footer();
 
 const $ = i => document.getElementById(i);
+const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime } = window.sessionDateTime;
 const id = Number(new URLSearchParams(location.search).get("id"));
 const box = $("content");
 const TOTAL_SEATS = 40;               // 5 рядів × 8 місць
@@ -29,8 +31,8 @@ const plural = (n, f) => {
 const tabLabel = d => {
   const x = new Date(d + "T00:00:00");
   const wd = x.toLocaleDateString("uk-UA", { weekday: "short" });
-  const dm = String(x.getDate()).padStart(2, "0") + "." + String(x.getMonth() + 1).padStart(2, "0");
-  return d === dayKey(new Date()) ? "Сьогодні " + dm : wd.charAt(0).toUpperCase() + wd.slice(1) + " " + dm;
+  const dateLabel = sessionDate(`${d}T12:00:00Z`);
+  return d === sessionDayKey(new Date()) ? "Сьогодні " + dateLabel : wd.charAt(0).toUpperCase() + wd.slice(1) + " " + dateLabel;
 };
 
 (async () => {
@@ -58,7 +60,7 @@ function draw(m) {
   const fact = (l, v) => v ? `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>` : "";
   const stills = (m.stills || "").split(";").map(s => s.trim()).filter(Boolean).slice(0, 4);
   const metaLine = [durText(m.durationMinutes), m.ageRating, m.year, m.country].filter(Boolean).join(" · ");
-  const days = [...new Set(upcoming.map(s => dayKey(s.startTime)))].slice(0, 7);
+  const days = [...new Set(upcoming.map(s => sessionDayKey(s.startTime)))].slice(0, 7);
   const locs = [...new Set(upcoming.map(s => s.location).filter(Boolean))];
 
   box.innerHTML = `
@@ -136,20 +138,20 @@ function draw(m) {
 }
 
 function renderSchedule() {
-  const list = upcoming.filter(s => (day === "all" || dayKey(s.startTime) === day) && (!loc || s.location === loc));
+  const list = upcoming.filter(s => (day === "all" || sessionDayKey(s.startTime) === day) && (!loc || s.location === loc));
   const groups = new Map();
   list.forEach(s => {
-    const k = dayKey(s.startTime) + "|" + (s.location || "") + "|" + (s.hall || "");
+    const k = sessionDayKey(s.startTime) + "|" + (s.location || "") + "|" + (s.hall || "");
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(s);
   });
   $("sgrid").innerHTML = groups.size ? [...groups.values()].map(g => `
     <div class="scard">
-      <h4>${fmtDateFull(g[0].startTime)}</h4>
+      <h4>${sessionDate(g[0].startTime)}</h4>
       <div class="where">${esc([g[0].hall, g[0].location].filter(Boolean).join(" · "))}</div>
       <div class="times">${g.map(s => {
         const free = TOTAL_SEATS - (taken.get(s.id) || 0);
-        return `<a class="tbtn ${free <= 0 ? "off" : ""}" href="booking.html?session=${s.id}"><b>${fmtTime(s.startTime)}</b><small>${free > 0 ? free + " вільних" : "немає місць"}</small></a>`;
+        return `<a class="tbtn ${free <= 0 ? "off" : ""}" href="booking.html?session=${s.id}"><b>${sessionTime(s.startTime)}</b><small>${free > 0 ? free + " вільних" : "немає місць"}</small></a>`;
       }).join("")}</div>
     </div>`).join("") : `<p class="msg">Для вибраних параметрів сеансів немає.</p>`;
 }
