@@ -141,11 +141,13 @@ BEGIN
         GuestsCount    INT            NOT NULL,
         Comment        NVARCHAR(500)  NULL,
         EstimatedPrice DECIMAL(18,2)  NOT NULL CONSTRAINT DF_CR_Price DEFAULT 0,
+        EquipmentKitNumber INT        NULL,
         [Status]       INT            NOT NULL CONSTRAINT DF_CR_Status DEFAULT 0,      -- 0 New, 1 UnderReview, 2 Confirmed, 3 Rejected
         CreatedAt      DATETIME2      NOT NULL CONSTRAINT DF_CR_CreatedAt DEFAULT SYSUTCDATETIME(),
         CONSTRAINT FK_CR_Movies FOREIGN KEY (MovieId) REFERENCES dbo.Movies (Id) ON DELETE SET NULL,
         CONSTRAINT FK_CR_Users  FOREIGN KEY (UserId)  REFERENCES dbo.Users (Id)  ON DELETE SET NULL,
         CONSTRAINT CK_CR_Guests CHECK (GuestsCount BETWEEN 1 AND 500),
+        CONSTRAINT CK_CR_EquipmentKitNumber CHECK (EquipmentKitNumber IS NULL OR EquipmentKitNumber BETWEEN 1 AND 3),
         CONSTRAINT CK_CR_Status CHECK ([Status] IN (0, 1, 2, 3))
     );
 END;

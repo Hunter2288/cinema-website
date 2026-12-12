@@ -25,6 +25,7 @@ public class CorporateRequest
     public int GuestsCount { get; set; }
     public string? Comment { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal EstimatedPrice { get; set; }
+    public int? EquipmentKitNumber { get; set; }
     public RequestStatus Status { get; set; } = RequestStatus.New;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public ICollection<RequestStatusHistory> StatusHistory { get; set; } = new List<RequestStatusHistory>();

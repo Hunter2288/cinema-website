@@ -28,5 +28,8 @@ public class AppDbContext : DbContext
             .Property(s => s.Price)
             .HasPrecision(10, 2);
 
+        modelBuilder.Entity<CorporateRequest>()
+            .ToTable(t => t.HasCheckConstraint("CK_CR_EquipmentKitNumber", "[EquipmentKitNumber] IS NULL OR [EquipmentKitNumber] BETWEEN 1 AND 3"));
+
     }
 }

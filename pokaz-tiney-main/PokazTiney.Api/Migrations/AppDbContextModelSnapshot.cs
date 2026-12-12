@@ -51,6 +51,9 @@ namespace PokazTiney.Api.Migrations
                     b.Property<DateTime>("DesiredDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("EquipmentKitNumber")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("EstimatedPrice")
                         .HasColumnType("decimal(18,2)");
 
@@ -80,7 +83,10 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CorporateRequests", (string)null);
+                    b.ToTable("CorporateRequests", t =>
+                        {
+                            t.HasCheckConstraint("CK_CR_EquipmentKitNumber", "[EquipmentKitNumber] IS NULL OR [EquipmentKitNumber] BETWEEN 1 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Movie", b =>
@@ -147,7 +153,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Movies", (string)null);
+                    b.ToTable("Movies");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.RequestStatusHistory", b =>
@@ -180,7 +186,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasIndex("RequestId");
 
-                    b.ToTable("RequestStatusHistory", (string)null);
+                    b.ToTable("RequestStatusHistory");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Review", b =>
@@ -213,7 +219,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Reviews", (string)null);
+                    b.ToTable("Reviews");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Session", b =>
@@ -246,7 +252,7 @@ namespace PokazTiney.Api.Migrations
 
                     b.HasIndex("MovieId");
 
-                    b.ToTable("Sessions", (string)null);
+                    b.ToTable("Sessions");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Ticket", b =>
@@ -302,7 +308,7 @@ namespace PokazTiney.Api.Migrations
                         .IsUnique()
                         .HasFilter("[Status] <> 2");
 
-                    b.ToTable("Tickets", (string)null);
+                    b.ToTable("Tickets");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.User", b =>
@@ -355,7 +361,7 @@ namespace PokazTiney.Api.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.RequestStatusHistory", b =>
