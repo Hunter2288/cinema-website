@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<CorporateRequest> CorporateRequests => Set<CorporateRequest>();
     public DbSet<RequestStatusHistory> RequestStatusHistory => Set<RequestStatusHistory>();
+    public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +31,14 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<CorporateRequest>()
             .ToTable(t => t.HasCheckConstraint("CK_CR_EquipmentKitNumber", "[EquipmentKitNumber] IS NULL OR [EquipmentKitNumber] BETWEEN 1 AND 3"));
+
+        modelBuilder.Entity<SeatHold>()
+            .HasIndex(h => new { h.SessionId, h.SeatNumber }).IsUnique();
+        modelBuilder.Entity<SeatHold>().HasIndex(h => h.ExpiresAt);
+        modelBuilder.Entity<SeatHold>().Property(h => h.SeatNumber).HasMaxLength(16);
+        modelBuilder.Entity<SeatHold>().Property(h => h.HoldToken).HasMaxLength(36);
+        modelBuilder.Entity<SeatHold>()
+            .HasOne(h => h.Session).WithMany().HasForeignKey(h => h.SessionId).OnDelete(DeleteBehavior.Cascade);
 
     }
 }

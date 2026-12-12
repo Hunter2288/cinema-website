@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,12 +17,14 @@ public static class TicketHolds
     public const int Rows = 5, SeatsPerRow = 8, VipRow = 5;
 
     // Усі неоплачені бронювання звільняють місце через 10 хвилин незалежно від способу оплати.
-    public static Task<int> ExpireAsync(AppDbContext db, CancellationToken ct)
+    public static async Task<int> ExpireAsync(AppDbContext db, CancellationToken ct)
     {
         var cutoff = DateTime.UtcNow.AddMinutes(-Minutes);
-        return db.Tickets
+        var expiredTickets = await db.Tickets
             .Where(t => t.Status == TicketStatus.Pending && t.CreatedAt < cutoff)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, TicketStatus.Cancelled), ct);
+        var expiredHolds = await db.SeatHolds.Where(h => h.ExpiresAt <= DateTime.UtcNow).ExecuteDeleteAsync(ct);
+        return expiredTickets + expiredHolds;
     }
 
     public static bool TryParseSeat(string? code, out int row, out int seat)
@@ -35,7 +38,7 @@ public static class TicketHolds
     }
 }
 
-public record CreateOrderRequest(int SessionId, List<string> Seats, int? UserId, string Email, string Phone);
+public record CreateOrderRequest(int SessionId, List<string> Seats, int? UserId, string Email, string Phone, string? HoldToken = null);
 public record PayRequest(string Method, string? Email, string? AccessEmail);
 public record PromoRequest(string Code, string? Email);
 public record CancelOrderRequest(string? Email);
@@ -156,11 +159,22 @@ public class OrdersController : ControllerBase
         if (session is null || session.StartTime <= DateTime.Now)
             return BadRequest("Сеанс недоступний для бронювання.");
 
+        if (!string.IsNullOrWhiteSpace(dto.HoldToken) && !Guid.TryParse(dto.HoldToken, out _))
+            return BadRequest("\u041d\u0435\u043a\u043e\u0440\u0435\u043a\u0442\u043d\u0438\u0439 \u0442\u043e\u043a\u0435\u043d \u0443\u0442\u0440\u0438\u043c\u0430\u043d\u043d\u044f \u043c\u0456\u0441\u0446\u044c.");
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
         var taken = await _context.Tickets
             .Where(t => t.SessionId == session.Id && t.Status != TicketStatus.Cancelled && seats.Contains(t.SeatNumber))
             .Select(t => t.SeatNumber)
             .ToListAsync(ct);
         if (taken.Count > 0) return Conflict("Місце вже зайняте: " + string.Join(", ", taken) + ".");
+
+        var requestedHolds = await _context.SeatHolds.Where(h => h.SessionId == session.Id
+            && seats.Contains(h.SeatNumber) && h.ExpiresAt > DateTime.UtcNow).ToListAsync(ct);
+        if (requestedHolds.Any(h => h.HoldToken != dto.HoldToken))
+            return Conflict("\u041e\u0434\u043d\u0435 \u0437 \u043e\u0431\u0440\u0430\u043d\u0438\u0445 \u043c\u0456\u0441\u0446\u044c \u0443\u0442\u0440\u0438\u043c\u0443\u0454 \u0456\u043d\u0448\u0438\u0439 \u0433\u043b\u044f\u0434\u0430\u0447.");
+        if (!string.IsNullOrWhiteSpace(dto.HoldToken) && requestedHolds.Count != seats.Count)
+            return Conflict("\u0427\u0430\u0441 \u0443\u0442\u0440\u0438\u043c\u0430\u043d\u043d\u044f \u043e\u0434\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0432\u0441\u044f. \u041e\u043d\u043e\u0432\u0456\u0442\u044c \u0441\u0445\u0435\u043c\u0443 \u0437\u0430\u043b\u0443.");
 
         User? user;
         if (dto.UserId.HasValue)
@@ -214,9 +228,16 @@ public class OrdersController : ControllerBase
             });
         }
 
+        if (!string.IsNullOrWhiteSpace(dto.HoldToken))
+        {
+            var tokenHolds = await _context.SeatHolds.Where(h => h.SessionId == session.Id && h.HoldToken == dto.HoldToken).ToListAsync(ct);
+            _context.SeatHolds.RemoveRange(tokenHolds);
+        }
+
         try { await _context.SaveChangesAsync(ct); }
         catch (DbUpdateException) { return Conflict("Місце щойно забронював інший користувач. Оберіть інше."); }
 
+        await transaction.CommitAsync(ct);
         return Ok(await BuildAsync(number, ct));
     }
 

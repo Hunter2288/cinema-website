@@ -222,6 +222,43 @@ namespace PokazTiney.Api.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("PokazTiney.Api.Models.SeatHold", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HoldToken")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("nvarchar(36)");
+
+                    b.Property<string>("SeatNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("SessionId", "SeatNumber")
+                        .IsUnique();
+
+                    b.ToTable("SeatHolds");
+                });
+
             modelBuilder.Entity("PokazTiney.Api.Models.Session", b =>
                 {
                     b.Property<int>("Id")
@@ -392,6 +429,17 @@ namespace PokazTiney.Api.Migrations
                     b.Navigation("Movie");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PokazTiney.Api.Models.SeatHold", b =>
+                {
+                    b.HasOne("PokazTiney.Api.Models.Session", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("PokazTiney.Api.Models.Session", b =>
