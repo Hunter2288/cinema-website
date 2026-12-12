@@ -13,7 +13,7 @@ public record ReleaseSeatHoldsRequest(int SessionId, string? SeatNumber, string 
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "AuthenticatedUsers")]
 public class TicketsController : ControllerBase
 {
     private readonly AppDbContext _context;

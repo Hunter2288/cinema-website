@@ -88,7 +88,7 @@ public class MoviesController : ControllerBase
 
     // POST: api/movies
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "Administrators")]
     public async Task<ActionResult<MovieDto>> CreateMovie(CreateMovieDto dto, CancellationToken cancellationToken)
     {
         var movie = new Movie
@@ -128,7 +128,7 @@ public class MoviesController : ControllerBase
 
     // PUT: api/movies/5
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "Administrators")]
     public async Task<IActionResult> UpdateMovie(int id, UpdateMovieDto dto, CancellationToken cancellationToken)
     {
         var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
@@ -154,7 +154,7 @@ public class MoviesController : ControllerBase
 
     // DELETE: api/movies/5
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "Administrators")]
     public async Task<IActionResult> DeleteMovie(int id, CancellationToken cancellationToken)
     {
         var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);

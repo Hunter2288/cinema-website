@@ -15,7 +15,7 @@ public record DeleteAccountRequest(string Password);
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "AuthenticatedUsers")]
 public class UsersController : ControllerBase
 {
     private readonly AppDbContext _context;

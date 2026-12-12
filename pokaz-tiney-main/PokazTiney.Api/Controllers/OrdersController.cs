@@ -253,7 +253,7 @@ public class OrdersController : ControllerBase
 
     // GET: api/orders?userId=1
     [HttpGet]
-    [Authorize]
+    [Authorize(Policy = "AuthenticatedUsers")]
     public async Task<IActionResult> List([FromQuery] int userId, CancellationToken ct)
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))

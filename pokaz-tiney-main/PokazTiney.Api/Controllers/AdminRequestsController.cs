@@ -14,7 +14,7 @@ public record RequestDecision(string? Reason);
 public record EquipmentAssignmentRequest(int? KitNumber);
 
 [ApiController]
-[Authorize(Roles = "Admin,Manager")]
+[Authorize(Policy = "RequestManagers")]
 [Route("api/admin/requests")]
 public class AdminRequestsController : ControllerBase
 {

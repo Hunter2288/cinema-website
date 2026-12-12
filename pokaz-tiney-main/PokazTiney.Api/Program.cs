@@ -14,7 +14,12 @@ builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddAuthentication(AccessTokenAuthenticationHandler.SchemeName)
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>(
         AccessTokenAuthenticationHandler.SchemeName, _ => { });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AuthenticatedUsers", policy => policy.RequireAuthenticatedUser());
+    options.AddPolicy("Administrators", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("RequestManagers", policy => policy.RequireRole("Admin", "Manager"));
+});
 builder.Services.AddHostedService<TicketHoldExpirationService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>

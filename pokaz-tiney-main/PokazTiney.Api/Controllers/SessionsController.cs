@@ -74,7 +74,7 @@ public class SessionsController : ControllerBase
 
     // POST: api/sessions
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "Administrators")]
     public async Task<ActionResult<SessionDto>> CreateSession(CreateSessionDto dto, CancellationToken cancellationToken)
     {
         var hall = dto.Hall.Trim();
@@ -118,7 +118,7 @@ public class SessionsController : ControllerBase
 
     // PUT: api/sessions/5
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "Administrators")]
     public async Task<IActionResult> UpdateSession(int id, UpdateSessionDto dto, CancellationToken cancellationToken)
     {
         var session = await _context.Sessions.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
@@ -150,7 +150,7 @@ public class SessionsController : ControllerBase
 
     // DELETE: api/sessions/5
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "Administrators")]
     public async Task<IActionResult> DeleteSession(int id, CancellationToken cancellationToken)
     {
         var session = await _context.Sessions.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
