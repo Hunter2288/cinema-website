@@ -40,7 +40,39 @@ public class SessionsController : ControllerBase
                 StartTime = s.StartTime,
                 Hall = s.Hall,
                 Location = s.Location,
-                Price = s.Price
+                Price = s.Price,
+                PaidTicketCount = 0
+            })
+            .ToListAsync(cancellationToken);
+
+        return Ok(sessions);
+    }
+
+    // GET: api/sessions/admin?from=2026-12-01&to=2027-01-01
+    [HttpGet("admin")]
+    [Authorize(Policy = "Administrators")]
+    public async Task<ActionResult<IEnumerable<SessionDto>>> GetAdminSessions(
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        CancellationToken cancellationToken)
+    {
+        var query = _context.Sessions.AsNoTracking();
+        if (from.HasValue)
+            query = query.Where(s => s.StartTime >= from.Value);
+        if (to.HasValue)
+            query = query.Where(s => s.StartTime < to.Value);
+
+        var sessions = await query.OrderBy(s => s.StartTime)
+            .Select(s => new SessionDto
+            {
+                Id = s.Id,
+                MovieId = s.MovieId,
+                MovieTitle = s.Movie.Title,
+                StartTime = s.StartTime,
+                Hall = s.Hall,
+                Location = s.Location,
+                Price = s.Price,
+                PaidTicketCount = s.Tickets.Count(t => t.Status == TicketStatus.Paid)
             })
             .ToListAsync(cancellationToken);
 
@@ -110,7 +142,8 @@ public class SessionsController : ControllerBase
             StartTime = session.StartTime,
             Hall = session.Hall,
             Location = session.Location,
-            Price = session.Price
+            Price = session.Price,
+            PaidTicketCount = 0
         };
 
         return CreatedAtAction(nameof(GetSession), new { id = session.Id }, result);

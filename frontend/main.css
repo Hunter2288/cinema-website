@@ -1,11 +1,16 @@
 :root{
-  --bg:#05060f;--panel:#15161d;--panel2:#1c1e27;--line:#25262e;
-  --red:#e11d2e;--red-hover:#f23a4a;--text:#f4f5fa;--muted:#9b9eb0;--ok:#34d399;
-  --teal:#2aa4d6;--blue:#2a46ff;--yellow:#f5c518;
+  /* Shared Pokaz Tinei UI kit tokens */
+  --bg:#0a0a0f;--panel:#15151d;--panel2:#1a1a22;--line:#2a2a36;
+  --red:#e11d2e;--red-hover:#ff3b4d;--text:#ffffff;--muted:#9a9aae;--ok:#2fbf71;
+  --teal:#2aa4d6;--blue:#2447f5;--blue-dark:#0e1a5c;--yellow:#ffd166;
+  --warning:#b8893a;--input:#0f0f16;--card:#15151d;
+  --font-body:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --text-h1:52px;--text-h2:34px;--text-h3:28px;--text-h4:22px;
+  --text-body:16px;--text-small:13px;--text-caption:11px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5;
+body{font-family:var(--font-body);color:var(--text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5;
   background:radial-gradient(900px 700px at 0% 8%,rgba(150,20,30,.5),transparent 60%),
              radial-gradient(1000px 800px at 100% 55%,rgba(20,40,150,.45),transparent 60%),
              radial-gradient(900px 600px at 0% 100%,rgba(130,20,30,.35),transparent 60%),var(--bg);
