@@ -265,6 +265,118 @@ public class OrdersController : ControllerBase
         return Ok(await BuildAsync(number, ct));
     }
 
+    // GET: api/orders/admin?search=&status=&paymentMethod=&from=&to=&page=1&pageSize=10
+    [HttpGet("admin")]
+    [Authorize(Policy = "Administrators")]
+    public async Task<IActionResult> AdminList(
+        [FromQuery] string? search,
+        [FromQuery] string? status,
+        [FromQuery] string? paymentMethod,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken ct = default)
+    {
+        await TicketHolds.ExpireAsync(_context, ct);
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 50);
+        var lowerBound = from?.Date ?? DateTime.UtcNow.Date.AddDays(-29);
+        var upperBound = to?.Date.AddDays(1) ?? DateTime.UtcNow.Date.AddDays(1);
+        var query = _context.Tickets.AsNoTracking()
+            .Include(t => t.Session).ThenInclude(s => s.Movie)
+            .Include(t => t.User)
+            .Where(t => t.OrderNumber != null && t.CreatedAt >= lowerBound && t.CreatedAt < upperBound);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(t => t.OrderNumber!.Contains(term) || (t.ContactEmail ?? "").Contains(term)
+                || (t.ContactPhone ?? "").Contains(term) || t.Session.Movie.Title.Contains(term)
+                || (t.User.FirstName + " " + t.User.LastName).Contains(term));
+        }
+
+        var tickets = await query.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).ToListAsync(ct);
+        var orders = tickets.GroupBy(t => t.OrderNumber!).Select(group =>
+        {
+            var list = group.OrderBy(t => t.Id).ToList();
+            var first = list[0];
+            var active = list.Where(t => t.Status != TicketStatus.Cancelled).ToList();
+            var shown = active.Count > 0 ? active : list;
+            var orderStatus = active.Count == 0 ? "Cancelled"
+                : active.All(t => t.Status == TicketStatus.Paid) ? "Paid"
+                : active.Any(t => t.PaymentMethod == "onsite") ? "OnSite" : "Pending";
+            var subtotal = shown.Sum(t => t.Price);
+            var discount = shown.Sum(t => t.Discount);
+            var fee = Math.Round((subtotal - discount) * TicketHolds.FeeRate, 0, MidpointRounding.AwayFromZero);
+            var customer = $"{first.User.FirstName} {first.User.LastName}".Trim();
+            return new
+            {
+                number = first.OrderNumber,
+                customer = string.IsNullOrWhiteSpace(customer) ? "Гість" : customer,
+                email = first.ContactEmail,
+                phone = first.ContactPhone,
+                movieTitle = first.Session.Movie.Title,
+                sessionStartTime = first.Session.StartTime,
+                hall = first.Session.Hall,
+                seatCount = shown.Count,
+                total = subtotal - discount + fee,
+                status = orderStatus,
+                paymentMethod = first.PaymentMethod,
+                createdAt = Utc(first.CreatedAt)
+            };
+        }).ToList();
+
+        if (!string.IsNullOrWhiteSpace(status))
+            orders = orders.Where(order => order.status.Equals(status, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!string.IsNullOrWhiteSpace(paymentMethod))
+            orders = orders.Where(order => string.Equals(order.paymentMethod, paymentMethod, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var totals = new
+        {
+            orderCount = orders.Count,
+            paidTicketCount = orders.Where(order => order.status == "Paid").Sum(order => order.seatCount),
+            revenue = orders.Where(order => order.status == "Paid").Sum(order => order.total),
+            cancelledCount = orders.Count(order => order.status == "Cancelled"),
+            daily = orders.Where(order => order.status == "Paid")
+                .GroupBy(order => order.createdAt.Date).OrderBy(group => group.Key)
+                .Select(group => new { date = group.Key, count = group.Count() }).ToList(),
+            topMovies = orders.Where(order => order.status == "Paid")
+                .GroupBy(order => order.movieTitle).OrderByDescending(group => group.Sum(order => order.seatCount))
+                .Take(5).Select(group => new { title = group.Key, tickets = group.Sum(order => order.seatCount) }).ToList()
+        };
+        var total = orders.Count;
+        var items = orders.OrderByDescending(order => order.createdAt).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Ok(new { items, total, page, pageSize, totals });
+    }
+
+    // GET: api/orders/admin/PT-123456
+    [HttpGet("admin/{number}")]
+    [Authorize(Policy = "Administrators")]
+    public async Task<IActionResult> AdminGet(string number, CancellationToken ct)
+    {
+        await TicketHolds.ExpireAsync(_context, ct);
+        var tickets = await _context.Tickets.AsNoTracking()
+            .Include(t => t.Session).ThenInclude(s => s.Movie)
+            .Include(t => t.User)
+            .Where(t => t.OrderNumber == number)
+            .OrderBy(t => t.Id)
+            .ToListAsync(ct);
+        if (tickets.Count == 0) return NotFound();
+        var first = tickets[0];
+        var customer = $"{first.User.FirstName} {first.User.LastName}".Trim();
+        return Ok(new
+        {
+            customer = new
+            {
+                name = string.IsNullOrWhiteSpace(customer) ? "Гість" : customer,
+                email = first.ContactEmail,
+                phone = first.ContactPhone,
+                userId = first.UserId
+            },
+            order = Shape(tickets)
+        });
+    }
+
     // GET: api/orders/PT-123456
     [HttpGet("{number}")]
     public async Task<IActionResult> Get(string number, [FromQuery] string? email, CancellationToken ct)

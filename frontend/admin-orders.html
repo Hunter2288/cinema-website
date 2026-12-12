@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="uk">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Замовлення — адмін-панель</title><link rel="stylesheet" href="main.css"><link rel="stylesheet" href="admin.css"></head>
+<body class="admin-page">
+  <div id="header"></div>
+  <div class="admin-layout">
+    <aside class="admin-sidebar"><p class="admin-sidebar-label">АДМІН-ПАНЕЛЬ</p><a href="admin-movies.html">Каталог фільмів</a><a href="admin-sessions.html">Календар сеансів</a><a class="active" href="admin-orders.html">Замовлення</a><a href="admin-stats.html">Статистика</a><a href="admin-access.html">Доступи та ролі</a></aside>
+    <main class="admin-content admin-orders">
+      <div class="admin-title-row"><div><h1>Замовлення та статистика</h1><p>Перегляд продажів квитків і замовлень</p></div><div class="order-title-actions"><button class="admin-secondary" id="export-orders">Експорт</button></div></div>
+      <div class="admin-tabs"><button class="selected" type="button">Замовлення</button><a href="admin-stats.html">Статистика</a></div>
+      <div class="order-stats" id="order-stats"><article><span>Замовлення</span><strong id="stat-orders">—</strong><small>за період</small></article><article><span>Продано квитків</span><strong id="stat-tickets">—</strong><small>оплачені</small></article><article><span>Виручка</span><strong id="stat-revenue">—</strong><small>грн</small></article><article><span>Скасовані</span><strong id="stat-cancelled">—</strong><small>замовлення</small></article></div>
+      <div class="order-insights"><section><h2>Замовлення за днями</h2><div id="daily-chart" class="order-bars"></div></section><section><h2>Топ фільмів</h2><div id="top-movies" class="top-movies"></div></section></div>
+      <div class="order-list-heading"><h2>Список замовлень</h2><span id="order-count"></span></div>
+      <form id="order-filters" class="admin-filters order-filters"><input id="order-search" type="search" placeholder="№, email, телефон" aria-label="Пошук замовлення"><select id="order-status" aria-label="Статус"><option value="">Усі статуси</option><option value="Paid">Оплачено</option><option value="Pending">Очікує оплати</option><option value="OnSite">Оплата в касі</option><option value="Cancelled">Скасовано</option></select><select id="order-payment" aria-label="Спосіб оплати"><option value="">Усі способи оплати</option><option value="card">Картка</option><option value="wallet">Гаманець</option><option value="onsite">У касі</option></select><label>Від<input id="order-from" type="date"></label><label>До<input id="order-to" type="date"></label><button class="admin-secondary" type="submit">Застосувати</button></form>
+      <div class="admin-table-wrap"><table class="admin-table order-table"><thead><tr><th>ЗАМОВЛЕННЯ</th><th>КЛІЄНТ</th><th>СЕАНС</th><th>КВИТКІВ</th><th>СУМА</th><th>СТАТУС</th><th>ДІЇ</th></tr></thead><tbody id="order-rows"><tr><td colspan="7" class="admin-loading">Завантаження…</td></tr></tbody></table></div>
+      <div class="admin-pager"><span id="order-page-label"></span><div><button id="order-prev" aria-label="Попередня сторінка">‹</button><span id="order-page-numbers"></span><button id="order-next" aria-label="Наступна сторінка">›</button></div></div>
+      <p id="admin-message" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <script src="config.js"></script><script src="app.js"></script><script src="admin-orders.js"></script>
+</body></html>
