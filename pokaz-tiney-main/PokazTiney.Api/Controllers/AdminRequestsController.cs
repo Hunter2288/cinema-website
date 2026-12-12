@@ -58,7 +58,7 @@ public class AdminRequestsController : ControllerBase
             .Select(r => new
             {
                 id = r.Id,
-                number = "ЗП-" + r.Id.ToString("D4"),
+                number = "ЗП-" + r.Id.ToString(),
                 contactName = r.ContactName,
                 contactPhone = r.ContactPhone,
                 contactEmail = r.ContactEmail,
@@ -84,7 +84,7 @@ public class AdminRequestsController : ControllerBase
             .Select(r => new
             {
                 id = r.Id,
-                number = "ЗП-" + r.Id.ToString("D4"),
+                number = "ЗП-" + r.Id.ToString(),
                 contactName = r.ContactName,
                 contactPhone = r.ContactPhone,
                 contactEmail = r.ContactEmail,
