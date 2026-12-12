@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -81,16 +80,18 @@ public class AdminUsersController : ControllerBase
         await _context.SaveChangesAsync(ct);
 
         var baseUrl = _configuration["Email:FrontendBaseUrl"]?.TrimEnd('/') ?? "http://localhost:5500";
-        var link = HtmlEncoder.Default.Encode($"{baseUrl}/reset-password.html?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}");
         try
         {
-            await _emailSender.SendAsync(email, "Запрошення до Показ тіней", $"<p>Для завершення реєстрації створіть пароль за посиланням (діє 30 хвилин):</p><p><a href=\"{link}\">Створити пароль</a></p>", ct);
+            var invitation = EmailTemplates.Invitation($"{baseUrl}/reset-password.html?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}");
+            var queued = await _emailSender.SendAsync(email, invitation.Subject, invitation.Html, ct);
+            if (!queued)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, "Обліковий запис створено, але лист не додано до черги. Скористайтеся відновленням пароля, щоб надіслати посилання повторно.");
         }
         catch
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable, "Обліковий запис створено, але лист не надіслано. Скористайтеся відновленням пароля для повторного листа.");
         }
-        return CreatedAtAction(nameof(List), new { id = user.Id }, new { user.Id, user.Email, Role = user.Role.ToString() });
+        return CreatedAtAction(nameof(List), new { id = user.Id }, new { user.Id, user.Email, Role = user.Role.ToString(), emailQueued = true });
     }
 
     [HttpPut("{id:int}")]

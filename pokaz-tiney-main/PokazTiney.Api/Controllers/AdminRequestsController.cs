@@ -6,7 +6,6 @@ using System.Data;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
 using PokazTiney.Api.Services;
-using System.Text.Encodings.Web;
 
 namespace PokazTiney.Api.Controllers;
 
@@ -205,24 +204,19 @@ public class AdminRequestsController : ControllerBase
         await _context.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        var emailSent = await SendDecisionEmailAsync(request, nextStatus, reason, ct);
+        var emailQueued = await SendDecisionEmailAsync(request, nextStatus, reason, ct);
         return Ok(new
         {
             id = request.Id,
             status = request.Status.ToString(),
             decisionReason = nextStatus == RequestStatus.Rejected ? reason?.Trim() : null,
-            emailSent
+            emailQueued
         });
     }
 
     private Task<bool> SendDecisionEmailAsync(CorporateRequest request, RequestStatus status, string? reason, CancellationToken ct)
     {
-        var rejected = status == RequestStatus.Rejected;
-        var safeName = HtmlEncoder.Default.Encode(request.ContactName);
-        var safeNumber = $"ЗП-{request.Id:D4}";
-        var safeReason = string.IsNullOrWhiteSpace(reason) ? "" : $"<p><b>Причина:</b> {HtmlEncoder.Default.Encode(reason)}</p>";
-        var html = $"<p>Вітаємо, {safeName}!</p><p>Вашу заявку {safeNumber} на мобільний показ {(rejected ? "відхилено" : "підтверджено")}.</p>{safeReason}<p>Команда «Показ тіней»</p>";
-        var subject = $"Заявка {safeNumber}: {(rejected ? "відхилена" : "підтверджена")}";
-        return _emailSender.SendAsync(request.ContactEmail, subject, html, ct);
+        var template = EmailTemplates.RequestDecision(request.ContactName, request.Id, status == RequestStatus.Rejected, reason);
+        return _emailSender.SendAsync(request.ContactEmail, template.Subject, template.Html, ct);
     }
 }

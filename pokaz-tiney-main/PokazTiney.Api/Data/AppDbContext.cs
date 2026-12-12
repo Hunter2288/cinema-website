@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<RequestStatusHistory> RequestStatusHistory => Set<RequestStatusHistory>();
     public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
     public DbSet<TicketStatusHistory> TicketStatusHistory => Set<TicketStatusHistory>();
+    public DbSet<EmailOutboxMessage> EmailOutbox => Set<EmailOutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +46,12 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<TicketStatusHistory>()
             .HasOne(h => h.Ticket).WithMany().HasForeignKey(h => h.TicketId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<TicketStatusHistory>().Property(h => h.Reason).HasMaxLength(500);
+
+        modelBuilder.Entity<EmailOutboxMessage>().Property(m => m.Recipient).HasMaxLength(254);
+        modelBuilder.Entity<EmailOutboxMessage>().Property(m => m.Subject).HasMaxLength(300);
+        modelBuilder.Entity<EmailOutboxMessage>().Property(m => m.Status).HasMaxLength(16);
+        modelBuilder.Entity<EmailOutboxMessage>().Property(m => m.LastError).HasMaxLength(2000);
+        modelBuilder.Entity<EmailOutboxMessage>().HasIndex(m => new { m.Status, m.NextAttemptAt });
 
     }
 }

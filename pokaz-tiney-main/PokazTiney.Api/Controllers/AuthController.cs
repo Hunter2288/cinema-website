@@ -173,8 +173,8 @@ public class AuthController : ControllerBase
 
         var baseUrl = _configuration["Email:FrontendBaseUrl"]?.TrimEnd('/') ?? "http://localhost:5500";
         var resetUrl = $"{baseUrl}/reset-password.html?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}";
-        var safeUrl = HtmlEncoder.Default.Encode(resetUrl);
-        await _emailSender.SendAsync(email, "Відновлення пароля", $"<p>Щоб створити новий пароль, відкрийте посилання протягом 30 хвилин:</p><p><a href=\"{safeUrl}\">Відновити пароль</a></p>", ct);
+        var resetEmail = EmailTemplates.PasswordReset(resetUrl);
+        await _emailSender.SendAsync(email, resetEmail.Subject, resetEmail.Html, ct);
         return Ok(response);
     }
 

@@ -1,6 +1,5 @@
 ﻿using System.Security.Claims;
 using System.Data;
-using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -464,11 +463,8 @@ public class OrdersController : ControllerBase
         if (shouldSendTicketEmail && paidTickets.Count > 0 && EmailAddressValidator.IsValid(paidTickets[0].ContactEmail))
         {
             var first = paidTickets[0];
-            var safeTitle = HtmlEncoder.Default.Encode(first.Session.Movie.Title);
-            var safeSeats = HtmlEncoder.Default.Encode(string.Join(", ", paidTickets.Select(t => t.SeatNumber)));
-            var safeNumber = HtmlEncoder.Default.Encode(number);
-            var html = $"<p>Дякуємо за оплату квитків на фільм <b>{safeTitle}</b>.</p><p>Замовлення: {safeNumber}<br>Місця: {safeSeats}<br>Початок сеансу: {first.Session.StartTime:dd.MM.yyyy HH:mm}</p>";
-            await _emailSender.SendAsync(first.ContactEmail!, $"Квитки за замовленням {number}", html, ct);
+            var ticketEmail = EmailTemplates.TicketOrder(number, first.Session.Movie.Title, paidTickets.Select(t => t.SeatNumber), first.Session.StartTime);
+            await _emailSender.SendAsync(first.ContactEmail!, ticketEmail.Subject, ticketEmail.Html, ct);
         }
         return Ok(await BuildAsync(number, ct));
     }

@@ -103,7 +103,8 @@ async function decide(action, reason) {
   try {
     const result = await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) });
     await loadStats(); await showDetail(selectedId);
-    if (!result.emailSent) toast("Рішення збережено, але лист не надіслано. Перевірте SMTP-налаштування.");
+    if (result.emailQueued) toast("Рішення збережено; лист додано до черги доставки.");
+    if (!result.emailQueued) toast("Рішення збережено, але лист не додано в чергу. Перевірте поштові налаштування.");
   }
   catch (e) { toast(e.message); }
 }

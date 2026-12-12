@@ -208,4 +208,24 @@ BEGIN
 END;
 GO
 
+/* ---------- EmailOutbox ---------- */
+IF OBJECT_ID(N'dbo.EmailOutbox', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.EmailOutbox (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_EmailOutbox PRIMARY KEY,
+        Recipient NVARCHAR(254) NOT NULL,
+        Subject NVARCHAR(300) NOT NULL,
+        HtmlBody NVARCHAR(MAX) NOT NULL,
+        Status NVARCHAR(16) NOT NULL,
+        Attempts INT NOT NULL,
+        CreatedAt DATETIME2 NOT NULL,
+        NextAttemptAt DATETIME2 NOT NULL,
+        LastAttemptAt DATETIME2 NULL,
+        SentAt DATETIME2 NULL,
+        LastError NVARCHAR(2000) NULL
+    );
+    CREATE INDEX IX_EmailOutbox_Status_NextAttemptAt ON dbo.EmailOutbox(Status, NextAttemptAt);
+END;
+GO
+
 PRINT N'Схему бази PokazTiney створено.';
