@@ -206,7 +206,13 @@ public class AdminRequestsController : ControllerBase
         await transaction.CommitAsync(ct);
 
         var emailSent = await SendDecisionEmailAsync(request, nextStatus, reason, ct);
-        return Ok(new { id = request.Id, status = request.Status.ToString(), emailSent });
+        return Ok(new
+        {
+            id = request.Id,
+            status = request.Status.ToString(),
+            decisionReason = nextStatus == RequestStatus.Rejected ? reason?.Trim() : null,
+            emailSent
+        });
     }
 
     private Task<bool> SendDecisionEmailAsync(CorporateRequest request, RequestStatus status, string? reason, CancellationToken ct)
