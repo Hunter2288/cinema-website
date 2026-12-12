@@ -89,22 +89,51 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest dto, CancellationToken cancellationToken)
     {
+        const int maxFailedAttempts = 5;
+        const int lockoutMinutes = 15;
+        const string invalidCredentials = "\u041d\u0435\u0432\u0456\u0440\u043d\u0438\u0439 e-mail \u0430\u0431\u043e \u043f\u0430\u0440\u043e\u043b\u044c.";
+
         var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
         var password = dto.Password ?? "";
-
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
         if (user is null)
-            return Unauthorized("Невірний email або пароль.");
+            return Unauthorized(invalidCredentials);
 
+        var now = DateTime.UtcNow;
+        if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > now)
+            return Unauthorized(invalidCredentials);
+
+        if (user.LockoutEnd.HasValue)
+        {
+            user.LockoutEnd = null;
+            user.FailedLoginAttempts = 0;
+        }
+
+        PasswordVerificationResult result;
         try
         {
-            var result = _hasher.VerifyHashedPassword(user, user.PasswordHash, password);
-            if (result == PasswordVerificationResult.Failed)
-                return Unauthorized("Невірний email або пароль.");
+            result = _hasher.VerifyHashedPassword(user, user.PasswordHash, password);
         }
         catch (FormatException)
         {
-            return Unauthorized("Невірний email або пароль.");
+            result = PasswordVerificationResult.Failed;
+        }
+
+        if (result == PasswordVerificationResult.Failed)
+        {
+            user.FailedLoginAttempts++;
+            if (user.FailedLoginAttempts >= maxFailedAttempts)
+                user.LockoutEnd = now.AddMinutes(lockoutMinutes);
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return Unauthorized(invalidCredentials);
+        }
+
+        if (user.FailedLoginAttempts > 0)
+        {
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null;
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         return Ok(new { user = UserShape.From(user), accessToken = _tokens.Create(user) });

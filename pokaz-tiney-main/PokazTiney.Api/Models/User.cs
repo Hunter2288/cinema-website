@@ -16,6 +16,8 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public UserRole Role { get; set; } = UserRole.Viewer;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public int FailedLoginAttempts { get; set; }
+    public DateTime? LockoutEnd { get; set; }
 
     public string? Phone { get; set; }
     public DateTime? BirthDate { get; set; }
