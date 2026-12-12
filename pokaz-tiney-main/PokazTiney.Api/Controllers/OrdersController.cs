@@ -13,9 +13,19 @@ namespace PokazTiney.Api.Controllers;
 public static class TicketHolds
 {
     public const int Minutes = 10;
-    public const decimal VipExtra = 50m;
+    public const int MaxOrderSeats = 8;
     public const decimal FeeRate = 0.05m;
     public const int Rows = 5, SeatsPerRow = 8, VipRow = 5;
+
+    public static string? ValidateOrderSeatCount(int count) => count switch
+    {
+        <= 0 => "Оберіть хоча б одне місце.",
+        > MaxOrderSeats => $"За одне замовлення можна обрати не більше {MaxOrderSeats} місць.",
+        _ => null
+    };
+
+    public static decimal CalculateSeatPrice(decimal sessionPrice, int row) =>
+        row == VipRow ? sessionPrice * 1.5m : sessionPrice;
 
     public static DateTime ExpirationCutoff(DateTime now) => now.AddMinutes(-Minutes);
     public static bool IsExpired(DateTime createdAt, DateTime now) => createdAt <= ExpirationCutoff(now);
@@ -171,8 +181,8 @@ public class OrdersController : ControllerBase
         await TicketHolds.ExpireAsync(_context, ct);
 
         var seats = (dto.Seats ?? new List<string>()).Select(s => s.Trim()).Distinct().ToList();
-        if (seats.Count == 0) return BadRequest("Оберіть хоча б одне місце.");
-        if (seats.Count > 10) return BadRequest("За одне замовлення можна обрати не більше 10 місць.");
+        var seatCountError = TicketHolds.ValidateOrderSeatCount(seats.Count);
+        if (seatCountError is not null) return BadRequest(seatCountError);
         if (seats.Any(s => !TicketHolds.TryParseSeat(s, out _, out _))) return BadRequest("Некоректний номер місця.");
 
         var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
@@ -248,7 +258,7 @@ public class OrdersController : ControllerBase
                 SeatNumber = code,
                 Status = TicketStatus.Pending,
                 OrderNumber = number,
-                Price = session.Price + (row == TicketHolds.VipRow ? TicketHolds.VipExtra : 0m),
+                Price = TicketHolds.CalculateSeatPrice(session.Price, row),
                 ContactEmail = email,
                 ContactPhone = phone
             });

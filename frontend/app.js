@@ -198,7 +198,7 @@ function footer() {
   </div></footer>`;
 }
 // ---------- місця, кроки, QR, телефон ----------
-const ROWS_N = 5, SEATS_N = 8, VIP_ROW = 5, VIP_EXTRA = 50, FEE_RATE = 0.05;
+const ROWS_N = 5, SEATS_N = 8, VIP_ROW = 5, FEE_RATE = 0.05;
 const seatCode = (r, s) => `${r}-${s}`;
 const parseSeat = c => { const [r, s] = String(c).split("-").map(Number); return { r, s }; };
 const isVipSeat = c => parseSeat(c).r === VIP_ROW;
