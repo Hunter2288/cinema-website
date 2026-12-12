@@ -14,6 +14,7 @@
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="session-date-time.js"></script>
+<script src="seat-map-availability.js"></script>
 <script>
 header("films"); footer();
 
@@ -25,6 +26,7 @@ const selected = new Set();
 const holdToken = sessionStorage.getItem("seatHoldToken") || crypto.randomUUID();
 sessionStorage.setItem("seatHoldToken", holdToken);
 const ownedHolds = new Map();
+const availabilityPolls = new Set();
 let movie, sessions = [], session, taken = new Map(), type = "std", holdLeft = 0, holdTimer = null, loadedSessionId = null;
 
 const stdPrice = () => Number(session.price);
@@ -50,6 +52,7 @@ const byTime = (a, b) => new Date(a.startTime) - new Date(b.startTime);
     draw();
     fillDates();
     await loadSession(session);
+    setInterval(() => refreshAvailability(session.id), 5000);
   } catch (e) { showError(box, e); }
 })();
 
@@ -204,16 +207,36 @@ async function loadSession(s) {
   taken = new Map();
   try {
     const tickets = await api("/tickets/availability?sessionId=" + s.id + "&holdToken=" + encodeURIComponent(holdToken));
-    tickets.filter(t => !isCancelled(t.status)).forEach(t => {
-      taken.set(t.seatNumber, t.status);
-      if (t.heldByYou) { selected.add(t.seatNumber); ownedHolds.set(t.seatNumber, t.expiresAt); }
-    });
+    const availability = window.seatMapAvailability.reconcile(tickets);
+    taken = availability.statuses;
+    availability.selected.forEach(seat => selected.add(seat));
+    availability.ownedHolds.forEach((expiresAt, seat) => ownedHolds.set(seat, expiresAt));
   } catch {}
   $("where").textContent = [s.location, s.hall].filter(Boolean).join(" · ");
   fillTypes();
   syncHoldTimer();
   renderSeats();
   updateSummary();
+}
+
+async function refreshAvailability(sessionId) {
+  if (!sessionId || availabilityPolls.has(sessionId)) return;
+  availabilityPolls.add(sessionId);
+  try {
+    const tickets = await api("/tickets/availability?sessionId=" + sessionId + "&holdToken=" + encodeURIComponent(holdToken));
+    if (session?.id !== sessionId) return;
+    const availability = window.seatMapAvailability.reconcile(tickets, selected, ownedHolds);
+    taken = availability.statuses;
+    selected.clear(); availability.selected.forEach(seat => selected.add(seat));
+    ownedHolds.clear(); availability.ownedHolds.forEach((expiresAt, seat) => ownedHolds.set(seat, expiresAt));
+    syncHoldTimer();
+    renderSeats();
+    updateSummary();
+  } catch {
+    // Keep the latest successful state visible when the network is temporarily unavailable.
+  } finally {
+    availabilityPolls.delete(sessionId);
+  }
 }
 
 function renderSeats() {
