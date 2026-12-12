@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
@@ -53,6 +54,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/register
     [HttpPost("register")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Register(RegisterRequest dto, CancellationToken cancellationToken)
     {
         var name = dto.Name?.Trim() ?? "";
@@ -97,6 +99,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/login
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(LoginRequest dto, CancellationToken cancellationToken)
     {
         const int maxFailedAttempts = 5;
@@ -150,6 +153,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("password-reset")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest dto, CancellationToken ct)
     {
         const string response = "Якщо обліковий запис із таким email існує, на нього надіслано інструкцію.";
@@ -179,6 +183,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest dto, CancellationToken ct)
     {
         var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
