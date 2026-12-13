@@ -1,0 +1,233 @@
+/* ---------- сторінка входу / реєстрації (за UI Kit Показ тіней) ---------- */
+.login-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  gap: 22px;
+}
+.login-card {
+  width: 100%;
+  max-width: 384px;
+  background: #000018;
+  border: 1px solid #404040;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+}
+.tabs {
+  display: flex;
+  border-bottom: 1px solid #404040;
+}
+.tab {
+  width: 191px;
+  height: 58px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #a3a3a3;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.tab.on {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+form {
+  padding: 26px 32px 30px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+form.on {
+  display: flex;
+}
+form h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+form .lead {
+  color: #b8bad0;
+  font-size: 0.8rem;
+  margin-bottom: 6px;
+}
+label.l {
+  font-size: 14px;
+  color: #d4d4d4;
+  margin-top: 12px;
+}
+.field {
+  position: relative;
+  margin-top: 6px;
+}
+input[type=text],
+input[type=email],
+input[type=password],
+input[type=tel] {
+  width: 100%;
+  height: 50px;
+  border-radius: 8px;
+  border: 1px solid #06065e;
+  background: rgba(63, 63, 96, 0.58);
+  color: #adaebc;
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+input::placeholder {
+  color: #b4b6cc;
+}
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--red-hover);
+  outline-offset: 2px;
+}
+.eye {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 16px;
+  background: none;
+  border: 0;
+  color: var(--red);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 14px;
+  color: #c5c7dc;
+}
+.row label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  margin-top: 0;
+}
+.row input[type=checkbox] {
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border: 0.5px solid #000;
+  border-radius: 1px;
+  cursor: pointer;
+}
+.row a,
+.row button.lnk {
+  color: var(--red);
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.terms {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #c5c7dc;
+  margin-top: 16px;
+  cursor: pointer;
+}
+.submit {
+  margin-top: 18px;
+  height: 48px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: var(--red);
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.submit:hover {
+  background: var(--red-hover);
+}
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.err {
+  color: #ffb4c0;
+  font-size: 0.85rem;
+  min-height: 1.2em;
+  margin-top: 10px;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #8c8c8c;
+  font-size: 13px;
+  margin: 22px 0 14px;
+}
+.or:before,
+.or:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.or > span {
+  white-space: nowrap;
+}
+.guest {
+  height: 46px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  justify-content: center;
+}
+.guest:hover {
+  background: rgba(223, 33, 67, 0.1);
+}
+.guest svg {
+  width: 16px;
+  height: 16px;
+}
+.hint {
+  text-align: center;
+  color: #8c8c8c;
+  font-size: 12px;
+  margin-top: 12px;
+}
+.links {
+  display: flex;
+  gap: 22px;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9rem;
+  margin-top: 14px;
+}
+.foot {
+  text-align: center;
+  padding: 6px 14px 18px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8rem;
+}
