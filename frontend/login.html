@@ -18,11 +18,11 @@
   <main class="login-wrap">
     <div class="login-card">
       <div class="tabs" role="tablist">
-        <button class="tab on" data-tab="login" role="tab" aria-selected="true">__UIR_f3414839a0__</button>
-        <button class="tab" data-tab="register" role="tab" aria-selected="false">__UIR_04bd13f4e1__</button>
+        <button class="tab on" id="login-tab" data-tab="login" role="tab" aria-controls="login" aria-selected="true">__UIR_f3414839a0__</button>
+        <button class="tab" id="register-tab" data-tab="register" role="tab" aria-controls="register" aria-selected="false">__UIR_04bd13f4e1__</button>
       </div>
 
-      <form id="login" class="on" novalidate>
+      <form id="login" class="on" role="tabpanel" aria-labelledby="login-tab" novalidate>
         <div class="field"><label class="l" for="l-email">Email</label><input id="l-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
         <div class="field">
           <label class="l" for="l-pass">__UIR_cb1a2074b3__</label>
@@ -40,7 +40,7 @@
         <p class="note">__UIR_2d3fc0364b__</p>
       </form>
 
-      <form id="register" novalidate>
+      <form id="register" role="tabpanel" aria-labelledby="register-tab" novalidate>
         <h2>__UIR_780dee79c5__</h2>
         <p class="lead">__UIR_9dbb73e3e5__</p>
         <div class="field"><label class="l" for="r-name">__UIR_1fa90de1c8__</label><input id="r-name" type="text" placeholder="__UIR_1959fbf06b__" autocomplete="name"></div>
@@ -97,6 +97,7 @@
       });
       document.getElementById("login").classList.toggle("on", name === "login");
       document.getElementById("register").classList.toggle("on", name === "register");
+      document.querySelector(".login-card").classList.toggle("registering", name === "register");
       document.title = (name === "login" ? uiResources.text("auto.f3414839a0") : uiResources.text("auto.04bd13f4e1")) + uiResources.text("auto.08048f2ace");
     }
     document.querySelectorAll(".tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
