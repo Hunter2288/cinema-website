@@ -12,6 +12,7 @@ RUN dotnet publish PokazTiney.Api.csproj --configuration Release --no-build --ou
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 ENV ASPNETCORE_ENVIRONMENT=Staging
+ENV ALLOWED_ORIGINS=https://pokaz-tinei-frontend.onrender.com
 ENV PORT=10000
 RUN mkdir -p /app/data
 VOLUME ["/app/data"]

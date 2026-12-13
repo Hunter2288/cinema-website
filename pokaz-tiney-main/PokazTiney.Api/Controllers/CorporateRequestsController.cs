@@ -20,6 +20,20 @@ public record CreateCorporateRequest(
 [Route("api/[controller]")]
 public class CorporateRequestsController : ControllerBase
 {
+    private static readonly IReadOnlyDictionary<string, string> EventTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["birthday"] = "День народження",
+        ["corporate"] = "Корпоратив",
+        ["romantic-evening"] = "Романтичний вечір",
+        ["friends-party"] = "Вечірка з друзями",
+        ["other"] = "Інше",
+        ["День народження"] = "День народження",
+        ["Корпоратив"] = "Корпоратив",
+        ["Романтичний вечір"] = "Романтичний вечір",
+        ["Вечірка з друзями"] = "Вечірка з друзями",
+        ["Інше"] = "Інше"
+    };
+
     private readonly AppDbContext _context;
     private readonly IEmailSender _emailSender;
     private readonly IConfiguration _configuration;
@@ -86,22 +100,38 @@ public class CorporateRequestsController : ControllerBase
         var phone = dto.Phone?.Trim() ?? "";
         var email = dto.Email?.Trim().ToLowerInvariant() ?? "";
         var type = (dto.LocationType ?? "").Trim().ToLowerInvariant();
+        var eventType = (dto.EventType ?? "").Trim();
 
-        if (name.Length < 2) return BadRequest("Введіть ім'я.");
-        if (!PhoneNumberValidator.IsValidUkrainianNumber(phone)) return BadRequest("Введіть телефон у форматі +380 XX XXX XX XX.");
-        if (!EmailAddressValidator.IsValid(email)) return BadRequest("Введіть коректний email.");
-        if (dto.Guests < 1 || dto.Guests > 500) return BadRequest("Кількість гостей має бути від 1 до 500.");
-        if (type != "cinema" && type != "restaurant" && type != "custom") return BadRequest("Оберіть локацію.");
-        if (type == "custom" && string.IsNullOrWhiteSpace(dto.Address)) return BadRequest("Вкажіть адресу проведення.");
-        if (!DateTime.TryParse(dto.DesiredDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when)
-            || !CorporateRequestDateValidator.IsInFuture(when, DateTime.UtcNow))
-            return BadRequest("Оберіть дату й час у майбутньому.");
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        void AddError(string field, string message) => errors[field] = [message];
+
+        if (name.Length < 2) AddError(nameof(dto.Name), "Введіть ім'я (щонайменше 2 символи).");
+        if (!PhoneNumberValidator.IsValidUkrainianNumber(phone)) AddError(nameof(dto.Phone), "Введіть телефон у форматі +380 XX XXX XX XX.");
+        if (!EmailAddressValidator.IsValid(email)) AddError(nameof(dto.Email), "Введіть коректний email.");
+        if (dto.Guests < 1 || dto.Guests > 500) AddError(nameof(dto.Guests), "Кількість гостей має бути числом від 1 до 500.");
+        if (type != "cinema" && type != "restaurant" && type != "custom") AddError(nameof(dto.LocationType), "Оберіть кінозал, ресторан або власну локацію.");
+        if (type == "custom" && string.IsNullOrWhiteSpace(dto.Address)) AddError(nameof(dto.Address), "Вкажіть адресу проведення.");
+        if (!EventTypes.ContainsKey(eventType)) AddError(nameof(dto.EventType), "Оберіть тип заходу зі списку.");
+
+        var dateParsed = DateTime.TryParse(dto.DesiredDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when);
+        if (!dateParsed || !CorporateRequestDateValidator.IsInFuture(when, DateTime.UtcNow))
+            AddError(nameof(dto.DesiredDate), "Оберіть дату й час у майбутньому у форматі YYYY-MM-DDTHH:mm:ss.");
+        if (errors.Count > 0) return BadRequest(new ValidationProblemDetails(errors)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Перевірте поля заявки."
+        });
 
         string? movieTitle = null;
         if (dto.MovieId.HasValue)
         {
             movieTitle = await _context.Movies.Where(m => m.Id == dto.MovieId.Value).Select(m => m.Title).FirstOrDefaultAsync(ct);
-            if (movieTitle is null) return BadRequest("Фільм не знайдено.");
+            if (movieTitle is null) return BadRequest(new ValidationProblemDetails(
+                new Dictionary<string, string[]> { [nameof(dto.MovieId)] = ["Обраний фільм не знайдено."] })
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Перевірте поля заявки."
+            });
         }
 
         var label = type == "cinema" ? "Кінозал" : type == "restaurant" ? "Ресторан" : dto.Address!.Trim();
@@ -128,7 +158,7 @@ public class CorporateRequestsController : ControllerBase
             ContactEmail = email,
             Location = label,
             LocationType = type,
-            EventType = dto.EventType?.Trim() ?? "",
+            EventType = EventTypes[eventType],
             MovieId = dto.MovieId,
             UserId = ownerUserId,
             StatusTokenHash = statusToken is null ? null : HashStatusToken(statusToken),
@@ -141,25 +171,33 @@ public class CorporateRequestsController : ControllerBase
         _context.CorporateRequests.Add(request);
         await _context.SaveChangesAsync(ct);
 
-        var managerEmails = await _context.Users.AsNoTracking()
-            .Where(user => user.Role == UserRole.Manager || user.Role == UserRole.Admin)
-            .Select(user => user.Email)
-            .Distinct()
-            .ToListAsync(ct);
-        if (managerEmails.Count == 0 && !string.IsNullOrWhiteSpace(_configuration["Email:ManagerAddress"]))
-            managerEmails.Add(_configuration["Email:ManagerAddress"]!.Trim());
-
-        if (managerEmails.Count == 0)
-            _logger.LogWarning("No manager recipient is available for request {RequestId} notification.", request.Id);
-        else
+        try
         {
-            var notification = EmailTemplates.NewCorporateRequest(request.Id, request.DesiredDate,
-                request.GuestsCount, request.Location, movieTitle);
-            foreach (var recipient in managerEmails)
+            var managerEmails = await _context.Users.AsNoTracking()
+                .Where(user => user.Role == UserRole.Manager || user.Role == UserRole.Admin)
+                .Select(user => user.Email)
+                .Distinct()
+                .ToListAsync(ct);
+            if (managerEmails.Count == 0 && !string.IsNullOrWhiteSpace(_configuration["Email:ManagerAddress"]))
+                managerEmails.Add(_configuration["Email:ManagerAddress"]!.Trim());
+
+            if (managerEmails.Count == 0)
+                _logger.LogWarning("No manager recipient is available for request {RequestId} notification.", request.Id);
+            else
             {
-                if (!await _emailSender.SendAsync(recipient, notification.Subject, notification.Html, ct))
-                    _logger.LogWarning("Could not queue the new request notification for {Recipient}.", recipient);
+                var notification = EmailTemplates.NewCorporateRequest(request.Id, request.DesiredDate,
+                    request.GuestsCount, request.Location, movieTitle);
+                foreach (var recipient in managerEmails)
+                {
+                    if (!await _emailSender.SendAsync(recipient, notification.Subject, notification.Html, ct))
+                        _logger.LogWarning("Could not queue the new request notification for {Recipient}.", recipient);
+                }
             }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError("Request {RequestId} was saved, but manager notification failed with {ErrorType}.",
+                request.Id, exception.GetType().Name);
         }
 
         return StatusCode(201, Shape(request, movieTitle, statusToken));
