@@ -8,10 +8,12 @@
 </head>
 <body>
 <div id="header"></div>
-<main class="wrap">
+<main class="wrap catalog-page">
   <div class="page-head"><a class="back" href="index.html" aria-label="__UIR_17f01be810__">‹</a><h1 id="ttl">__UIR_02b26ec96c__</h1></div>
-  <div class="catalog-filters" id="filters"></div>
-  <div class="catalog" id="catalog"><p class="msg">__UIR_cdf34a55ca__</p></div>
+  <div class="catalog-layout">
+    <aside class="catalog-sidebar card"><h2>Фільтри</h2><div class="catalog-filters" id="filters"></div></aside>
+    <section class="catalog-content" aria-live="polite"><div class="catalog" id="catalog"><p class="msg">__UIR_cdf34a55ca__</p></div></section>
+  </div>
 </main>
 <div id="footer"></div>
 
@@ -23,9 +25,10 @@
 <script>
 header("films"); footer();
 
-const q = (new URLSearchParams(location.search).get("q") || "").trim().toLowerCase();
+const rawQuery = (new URLSearchParams(location.search).get("q") || "").trim();
+const q = rawQuery.toLocaleLowerCase("uk-UA");
 const box = document.getElementById("catalog");
-if (q) document.getElementById("ttl").textContent = uiResources.text("auto.57e0c6a8de");
+if (q) document.getElementById("ttl").textContent = `Результати пошуку за «${rawQuery}»`;
 
 const filters = document.getElementById("filters");
 const { clearFilters, dateKey, filterMovies, getGenres } = window.catalogFilters;
@@ -51,7 +54,14 @@ Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
       genre: genreFilter.value,
       date: dateFilter.value
     });
-    box.innerHTML = list.length ? list.map(m => filmCard(m, false)).join("") : `<p class="msg">${uiResources.text("auto.87af61c537")}</p>`;
+    box.innerHTML = list.length ? list.map(m => filmCard(m, false)).join("") : `
+      <div class="catalog-empty">
+        <div class="empty-icon" aria-hidden="true">⌕</div>
+        <h2>${uiResources.text("auto.87af61c537")}</h2>
+        <p>Спробуйте змінити запит або вибрати інший жанр.</p>
+        <a class="btn" href="catalog.html">Переглянути всі фільми</a>
+      </div>
+      ${all.length ? `<section class="recommendations"><h2>Можливо, вам сподобається</h2><div class="recommendation-grid">${all.slice(0, 4).map(m => filmCard(m, false)).join("")}</div></section>` : ""}`;
   };
 
   genreFilter.onchange = render;

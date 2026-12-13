@@ -113,7 +113,7 @@ function draw() {
   };
   $("tlist").onclick = async e => {
     const b = e.target.closest("[data-cancel]");
-    if (!b || !confirm(uiResources.text("auto.60973d05c8"))) return;
+    if (!b || !await confirmDialog(uiResources.text("auto.60973d05c8"), uiResources.text("auto.6bf8f8fc8a"))) return;
     try {
       await api(`/orders/${encodeURIComponent(b.dataset.cancel)}/cancel`, { method: "POST" });
       orders = await api("/orders?userId=" + USER_ID);

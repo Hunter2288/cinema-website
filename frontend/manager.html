@@ -7,12 +7,12 @@
   <link rel="stylesheet" href="main.css">
   <style>
     .mgr-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px}
-    .mgr-stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.mgr-stat{padding:12px 16px;background:#20212a;border-radius:10px;min-width:110px}
-    .mgr-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.mgr-filters input,.mgr-filters select{padding:10px;background:#15161d;color:#fff;border:1px solid #444;border-radius:8px}
-    .mgr-list{display:grid;gap:10px}.mgr-item{padding:14px;border:1px solid #393a44;border-radius:10px;cursor:pointer}.mgr-item:hover,.mgr-item.active{border-color:#d69e2e}.mgr-item p{margin:5px 0;color:#b8b8c1}
-    .mgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mgr-history{border-top:1px solid #393a44;margin-top:18px;padding-top:12px}.mgr-error{color:#ff8585}.mgr-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-    #decision-dialog{background:#20212a;color:#fff;border:1px solid #555;border-radius:12px;max-width:460px;width:calc(100% - 32px)}#decision-dialog::backdrop{background:#000b}#decision-dialog textarea{width:100%;min-height:100px;margin:10px 0;background:#15161d;color:#fff;border:1px solid #555;border-radius:8px;padding:10px}
-    #proposal-dialog{background:#20212a;color:#fff;border:1px solid #555;border-radius:12px;max-width:460px;width:calc(100% - 32px)}#proposal-dialog::backdrop{background:#000b}#proposal-date{display:block;width:100%;margin:10px 0;padding:10px;background:#15161d;color:#fff;border:1px solid #555;border-radius:8px}
+    .mgr-stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.mgr-stat{padding:12px 16px;background:var(--card);border-radius:var(--r-md);min-width:110px}
+    .mgr-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.mgr-filters input,.mgr-filters select{padding:10px;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:var(--r-md)}
+    .mgr-list{display:grid;gap:10px}.mgr-item{padding:14px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer}.mgr-item:hover,.mgr-item.active{border-color:var(--warning)}.mgr-item p{margin:5px 0;color:var(--muted)}
+    .mgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mgr-history{border-top:1px solid var(--border);margin-top:18px;padding-top:12px}.mgr-error{color:var(--error)}.mgr-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+    #decision-dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);max-width:460px;width:calc(100% - 32px)}#decision-dialog::backdrop{background:rgba(var(--black-rgb),.72)}#decision-dialog textarea{width:100%;min-height:100px;margin:10px 0;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:var(--r-md);padding:10px}
+    #proposal-dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);max-width:460px;width:calc(100% - 32px)}#proposal-dialog::backdrop{background:rgba(var(--black-rgb),.72)}#proposal-date{display:block;width:100%;margin:10px 0;padding:10px;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:var(--r-md)}
     @media(max-width:800px){.mgr-grid{grid-template-columns:1fr}}
   </style>
 </head>
