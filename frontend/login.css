@@ -548,8 +548,9 @@ header.bar .back:hover { color: #fff; }
 }
 #register .eye { top: 53px; right: 12px; color: #df2144; }
 #register .terms {
+  width: calc(100% + 14px);
   min-height: 18px;
-  margin: 0 0 14px;
+  margin: 0 0 14px -14px;
   color: #b8b8b8;
   font-size: 11px;
   line-height: 18px;
