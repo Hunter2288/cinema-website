@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.Security.Claims;
 using System.Data;
 using PokazTiney.Api.Data;
@@ -52,7 +53,9 @@ public class AdminRequestsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            query = query.Where(r => r.ContactName.Contains(term)
+            var matchesRequestNumber = TryParseRequestNumber(term, out var requestedId);
+            query = query.Where(r => (matchesRequestNumber && r.Id == requestedId)
+                || r.ContactName.Contains(term)
                 || r.ContactEmail.Contains(term)
                 || r.ContactPhone.Contains(term)
                 || r.Location.Contains(term));
@@ -64,7 +67,6 @@ public class AdminRequestsController : ControllerBase
             .Select(r => new
             {
                 id = r.Id,
-                number = "ЗП-" + r.Id.ToString(),
                 contactName = r.ContactName,
                 contactPhone = r.ContactPhone,
                 contactEmail = r.ContactEmail,
@@ -78,8 +80,25 @@ public class AdminRequestsController : ControllerBase
                 estimatedPrice = r.EstimatedPrice,
                 createdAt = r.CreatedAt
             }).ToListAsync(ct);
+        var items = rows.Select(r => new
+        {
+            r.id,
+            number = FormatRequestNumber(r.id),
+            r.contactName,
+            r.contactPhone,
+            r.contactEmail,
+            r.location,
+            r.locationType,
+            r.eventType,
+            r.desiredDate,
+            r.guestsCount,
+            r.status,
+            r.equipmentKitNumber,
+            r.estimatedPrice,
+            r.createdAt
+        });
 
-        return Ok(new { items = rows, page, pageSize, total, totalPages = (int)Math.Ceiling(total / (double)pageSize) });
+        return Ok(new { items, page, pageSize, total, totalPages = (int)Math.Ceiling(total / (double)pageSize) });
     }
 
     [HttpGet("{id:int}")]
@@ -90,7 +109,6 @@ public class AdminRequestsController : ControllerBase
             .Select(r => new
             {
                 id = r.Id,
-                number = "ЗП-" + r.Id.ToString(),
                 contactName = r.ContactName,
                 contactPhone = r.ContactPhone,
                 contactEmail = r.ContactEmail,
@@ -114,11 +132,19 @@ public class AdminRequestsController : ControllerBase
         var movieTitle = request.movieId.HasValue
             ? await _context.Movies.Where(m => m.Id == request.movieId.Value).Select(m => m.Title).FirstOrDefaultAsync(ct)
             : null;
-        return Ok(new { request.id, request.number, request.contactName, request.contactPhone, request.contactEmail,
+        return Ok(new { request.id, number = FormatRequestNumber(request.id), request.contactName, request.contactPhone, request.contactEmail,
             request.location, request.locationType, request.eventType, request.desiredDate, request.guestsCount,
             request.comment, request.status, request.movieId, movieTitle, request.estimatedPrice, request.createdAt,
             request.equipmentKitNumber, request.history });
     }
+
+    private static bool TryParseRequestNumber(string value, out int requestId)
+    {
+        var number = value.StartsWith("ЗП-", StringComparison.OrdinalIgnoreCase) ? value[3..] : value;
+        return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out requestId);
+    }
+
+    private static string FormatRequestNumber(int requestId) => $"ЗП-{requestId:D4}";
 
     [HttpGet("{id:int}/equipment")]
     public async Task<IActionResult> EquipmentAvailability(int id, CancellationToken ct)
