@@ -18,6 +18,7 @@ public sealed class ErrorRateAlertService(
             {
                 logger.LogWarning("The 5xx error rate is {ErrorRate:P2} ({FailedRequests}/{TotalRequests}) over five minutes, but Monitoring:AlertEmail is not configured.",
                     snapshot.ErrorRate, snapshot.FailedRequests, snapshot.TotalRequests);
+                monitor.RetryAlert();
                 continue;
             }
 
