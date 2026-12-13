@@ -6,11 +6,27 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using PokazTiney.Api.Controllers;
 using PokazTiney.Api.Services;
+using PokazTiney.Api.Validation;
 
 namespace PokazTiney.UnitTests;
 
 public class CorporateRequestValidationTests
 {
+    [Theory]
+    [InlineData(2026, 12, 13, 11, 30, 2026, 12, 13, 10, 0, false)]
+    [InlineData(2026, 12, 13, 12, 30, 2026, 12, 13, 10, 0, true)]
+    [InlineData(2026, 7, 13, 11, 30, 2026, 7, 13, 9, 0, false)]
+    [InlineData(2026, 7, 13, 12, 30, 2026, 7, 13, 9, 0, true)]
+    public void IsInFuture_UsesKyivWallTimeAcrossSeasonalOffsets(
+        int desiredYear, int desiredMonth, int desiredDay, int desiredHour, int desiredMinute,
+        int nowYear, int nowMonth, int nowDay, int nowHour, int nowMinute, bool expected)
+    {
+        var desired = new DateTime(desiredYear, desiredMonth, desiredDay, desiredHour, desiredMinute, 0, DateTimeKind.Unspecified);
+        var utcNow = new DateTime(nowYear, nowMonth, nowDay, nowHour, nowMinute, 0, DateTimeKind.Utc);
+
+        Assert.Equal(expected, CorporateRequestDateValidator.IsInFuture(desired, utcNow));
+    }
+
     [Fact]
     public async Task Create_RejectsInvalidGuestEmail()
     {
