@@ -192,12 +192,15 @@ function wireHeaderSearch() {
       const q = query.toLocaleLowerCase("uk-UA");
       const matches = movies.filter(movie => [movie.title, movie.genre, movie.director, movie.cast]
         .some(value => String(value || "").toLocaleLowerCase("uk-UA").includes(q)));
-      const top = matches.slice(0, 3);
-      const genres = [...new Set(matches.flatMap(genresOf))].slice(0, 5);
-      const directors = [...new Set(matches.map(movie => String(movie.director || "").trim()).filter(Boolean))].slice(0, 3);
+      const newest = movie => { const time = Date.parse(movie.releaseDate || ""); return Number.isFinite(time) ? time : 0; };
+      const recommendations = movies.filter(movie => movie.publicationStatus !== "Draft")
+        .slice().sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || newest(b) - newest(a) || a.id - b.id);
+      const items = (matches.length ? matches : recommendations).slice(0, 3);
+      const genres = [...new Set(items.flatMap(genresOf))].slice(0, 5);
+      const directors = [...new Set(items.map(movie => String(movie.director || "").trim()).filter(Boolean))].slice(0, 3);
       const yearOf = movie => movie.releaseDate ? new Date(movie.releaseDate).getFullYear() : movie.year || "";
       popover.innerHTML = `
-        ${top.length ? `<section class="search-group"><h2>ФІЛЬМИ</h2><div class="search-matches">${top.map(movie => `
+        ${items.length ? `<section class="search-group"><h2>${matches.length ? "ФІЛЬМИ" : "РЕКОМЕНДОВАНІ ФІЛЬМИ"}</h2><div class="search-matches">${items.map(movie => `
           <a class="search-match" href="film.html?id=${movie.id}">
             <span class="search-poster">${movie.posterUrl ? `<img src="${esc(movie.posterUrl)}" alt="">` : ""}</span>
             <span class="search-match-copy"><b>${esc(movie.title)}</b><small>${esc(genresOf(movie)[0] || "")}${yearOf(movie) ? ` · ${yearOf(movie)}` : ""}</small></span>
@@ -277,6 +280,149 @@ function confirmDialog(message, confirmLabel = "Підтвердити") {
     dialog.querySelector('[value="cancel"]').focus();
   });
 }
+
+function enhanceSelects(root = document) {
+  const selects = root.matches?.("select:not([data-select-enhanced])")
+    ? [root, ...root.querySelectorAll("select:not([data-select-enhanced])")]
+    : root.querySelectorAll("select:not([data-select-enhanced])");
+  selects.forEach(select => {
+    if (select.dataset.selectEnhanced) return;
+    select.dataset.selectEnhanced = "true";
+    const originalWidth = getComputedStyle(select).width;
+    const wrapper = document.createElement("div");
+    wrapper.className = "select-control";
+    wrapper.style.width = originalWidth === "auto" ? "100%" : originalWidth;
+    const originalMinWidth = getComputedStyle(select).minWidth;
+    if (originalMinWidth && originalMinWidth !== "0px") wrapper.style.minWidth = originalMinWidth;
+    select.parentNode.insertBefore(wrapper, select);
+    wrapper.append(select);
+    select.classList.add("select-native");
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "select-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    const listId = `select-list-${Math.random().toString(36).slice(2, 10)}`;
+    trigger.setAttribute("aria-controls", listId);
+    const label = select.labels?.[0];
+    const labelText = label ? label.textContent.replace(select.textContent, "").trim() : "";
+    trigger.setAttribute("aria-label", select.getAttribute("aria-label") || labelText || select.id.replace(/[-_]/g, " ") || "Виберіть значення");
+    trigger.innerHTML = '<span class="select-current"></span><span class="select-chevron" aria-hidden="true">⌄</span>';
+    const current = trigger.querySelector(".select-current");
+    const menu = document.createElement("div");
+    menu.id = listId;
+    menu.className = "select-menu";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+    menu.setAttribute("aria-label", trigger.getAttribute("aria-label"));
+    wrapper.append(trigger, menu);
+
+    const sync = () => {
+      const selected = select.options[select.selectedIndex];
+      current.textContent = selected?.textContent.trim() || "Виберіть значення";
+      trigger.disabled = select.disabled;
+      trigger.setAttribute("aria-required", String(select.required));
+      wrapper.classList.toggle("is-disabled", select.disabled);
+      menu.querySelectorAll(".select-option").forEach((item, index) => {
+        item.setAttribute("aria-selected", String(index === select.selectedIndex));
+        item.disabled = select.options[index]?.disabled || false;
+      });
+    };
+    const rebuild = () => {
+      menu.replaceChildren();
+      Array.from(select.options).forEach((option, index) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "select-option";
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(index === select.selectedIndex));
+        item.disabled = option.disabled;
+        item.textContent = option.textContent.trim();
+        item.addEventListener("click", () => {
+          if (option.disabled) return;
+          select.value = option.value;
+          select.dispatchEvent(new Event("input", { bubbles: true }));
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          sync();
+          close();
+          trigger.focus();
+        });
+        menu.append(item);
+      });
+      sync();
+    };
+    const close = () => {
+      wrapper.classList.remove("open", "opens-up");
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    };
+    const open = focusSelected => {
+      if (select.disabled) return;
+      document.querySelectorAll(".select-control.open").forEach(other => {
+        if (other !== wrapper) other.querySelector(".select-trigger")?.click();
+      });
+      menu.hidden = false;
+      wrapper.classList.add("open");
+      trigger.setAttribute("aria-expanded", "true");
+      const rect = trigger.getBoundingClientRect();
+      const menuHeight = Math.min(menu.scrollHeight || 280, 280);
+      wrapper.classList.toggle("opens-up", window.innerHeight - rect.bottom < Math.min(menuHeight, 180) && rect.top > menuHeight);
+      if (focusSelected) (menu.querySelector('[aria-selected="true"]:not(:disabled)') || menu.querySelector(".select-option:not(:disabled)"))?.focus();
+    };
+    const moveFocus = direction => {
+      const options = [...menu.querySelectorAll(".select-option:not(:disabled)")];
+      const index = options.indexOf(document.activeElement);
+      options[Math.max(0, Math.min(options.length - 1, index + direction))]?.focus();
+    };
+    trigger.addEventListener("click", () => menu.hidden ? open(false) : close());
+    trigger.addEventListener("keydown", event => {
+      if (["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); open(true); }
+      else if (["Enter", " "].includes(event.key)) { event.preventDefault(); menu.hidden ? open(true) : close(); }
+      else if (event.key === "Escape") close();
+    });
+    menu.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown") { event.preventDefault(); moveFocus(1); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); moveFocus(-1); }
+      else if (event.key === "Home") { event.preventDefault(); menu.querySelector(".select-option:not(:disabled)")?.focus(); }
+      else if (event.key === "End") { event.preventDefault(); [...menu.querySelectorAll(".select-option:not(:disabled)")].at(-1)?.focus(); }
+      else if (event.key === "Escape") { event.preventDefault(); close(); trigger.focus(); }
+    });
+    select.addEventListener("change", sync);
+    select.form?.addEventListener("reset", () => setTimeout(sync));
+    select.addEventListener("invalid", event => { event.preventDefault(); trigger.focus(); open(true); });
+    const nativeValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    Object.defineProperty(select, "value", {
+      configurable: true,
+      get() { return nativeValue.get.call(this); },
+      set(value) { nativeValue.set.call(this, value); sync(); }
+    });
+    new MutationObserver(rebuild).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "selected"] });
+    if (label) label.addEventListener("click", event => {
+      if (event.target === label || (event.target.nodeType === Node.TEXT_NODE && event.target.parentElement === label)) {
+        event.preventDefault(); trigger.focus(); trigger.click();
+      }
+    });
+    rebuild();
+  });
+}
+
+function installSelectEnhancements() {
+  enhanceSelects();
+  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+    if (node.nodeType === Node.ELEMENT_NODE) enhanceSelects(node);
+  }))).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest(".select-control")) document.querySelectorAll(".select-control.open").forEach(wrapper => wrapper.querySelector(".select-trigger")?.click());
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") document.querySelectorAll(".select-control.open").forEach(wrapper => wrapper.querySelector(".select-trigger")?.click());
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installSelectEnhancements, { once: true });
+else installSelectEnhancements();
 // ---------- місця, кроки, QR, телефон ----------
 const ROWS_N = 5, SEATS_N = 8, VIP_ROW = 5, FEE_RATE = 0.05;
 const seatCode = (r, s) => `${r}-${s}`;
