@@ -7,11 +7,13 @@ using System.Data;
 using PokazTiney.Api.Data;
 using PokazTiney.Api.Models;
 using PokazTiney.Api.Services;
+using PokazTiney.Api.Validation;
 
 namespace PokazTiney.Api.Controllers;
 
 public record RequestDecision(string? Reason);
 public record EquipmentAssignmentRequest(int? KitNumber);
+public record RequestTimeProposal(string? DesiredDate);
 
 [ApiController]
 [Authorize(Policy = "RequestManagers")]
@@ -195,6 +197,37 @@ public class AdminRequestsController : ControllerBase
     [HttpPost("{id:int}/reject")]
     public Task<IActionResult> Reject(int id, RequestDecision? decision, CancellationToken ct) =>
         ChangeStatus(id, RequestStatus.Rejected, decision?.Reason, ct);
+
+    [HttpPost("{id:int}/propose-time")]
+    public async Task<IActionResult> ProposeTime(int id, RequestTimeProposal? proposal, CancellationToken ct)
+    {
+        if (!DateTime.TryParseExact(proposal?.DesiredDate, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var proposedDate)
+            || !CorporateRequestDateValidator.IsInFuture(proposedDate, DateTime.UtcNow))
+            return BadRequest("Вкажіть майбутні дату й час пропозиції.");
+
+        var request = await _context.CorporateRequests.FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (request is null) return NotFound();
+        if (request.Status is RequestStatus.Confirmed or RequestStatus.Rejected)
+            return Conflict("Для заявки вже прийнято остаточне рішення.");
+
+        var formattedDate = proposedDate.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+        var change = $"Запропоновано інший час: {formattedDate} (Europe/Kyiv)";
+        _context.RequestStatusHistory.Add(new RequestStatusHistory
+        {
+            RequestId = request.Id,
+            PreviousStatus = request.Status,
+            Status = request.Status,
+            Reason = change,
+            ChangedByUserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null,
+            ChangedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync(ct);
+
+        var template = EmailTemplates.RequestTimeProposal(request.ContactName, request.Id, formattedDate);
+        var emailQueued = await _emailSender.SendAsync(request.ContactEmail, template.Subject, template.Html, ct);
+        return Ok(new { id = request.Id, proposedDate, emailQueued });
+    }
 
     private async Task<IActionResult> ChangeStatus(int id, RequestStatus nextStatus, string? reason, CancellationToken ct)
     {
