@@ -56,6 +56,8 @@
       "footer.copyright": "© 2025 Показ тіней. Всі права захищені.",
       "booking.title": "Бронювання — Показ тіней",
       "booking.noSessions": "Для цього фільму поки немає сеансів.",
+      "booking.sessionStarted": "Обраний сеанс уже розпочався. Оберіть інший майбутній сеанс.",
+      "booking.chooseAnotherSession": "Обрати інший сеанс",
       "booking.parameters": "Оберіть параметри",
       "booking.date": "Дата",
       "booking.time": "Час",
