@@ -1,0 +1,99 @@
+/* Visual language adapted from the supplied Pokaz Tinei page set.
+   Existing components and their data/API behavior stay in their own pages. */
+:root{--red:#e51c30;--blue:#2540ff;--surface-glow:rgba(37,64,255,.12)}
+header.top{background:#0d0d12}
+header.top .wrap{height:72px}
+header.top .brand img{height:48px}
+header.top .hsearch-box{flex:0 1 260px;width:260px}
+header.top .hsearch input{background:#1b1b24;border-color:#272733}
+header.top .hnav{gap:28px}
+
+/* Small, consistent motion across the customer pages. */
+main:not(.admin-content){animation:page-arrive .42s cubic-bezier(.2,.72,.25,1) both}
+.btn,.chip,.dtab,.tbtn,.session-day,.schedule-week>button,.seat,.film-card,.ccard,.session-card,.card,.bigpanel,.catalog-sidebar{
+  transition:transform .22s cubic-bezier(.2,.72,.25,1),border-color .22s ease,background-color .22s ease,box-shadow .22s ease,color .22s ease
+}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 9px 24px rgba(0,0,0,.24)}
+.btn:active:not(:disabled){transform:translateY(0) scale(.985)}
+.film-card,.session-card,.ccard{animation:card-arrive .38s cubic-bezier(.2,.72,.25,1) both}
+.film-card:nth-child(4n+2),.session-card:nth-child(4n+2){animation-delay:35ms}
+.film-card:nth-child(4n+3),.session-card:nth-child(4n+3){animation-delay:70ms}
+.film-card:nth-child(4n+4),.session-card:nth-child(4n+4){animation-delay:105ms}
+
+/* Catalog: larger poster cards and a compact filter bar, like the reference. */
+.catalog-page .catalog-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+.catalog-page .catalog-sidebar{position:static;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:20px;padding:17px 22px;border-radius:16px;background:linear-gradient(110deg,rgba(20,20,28,.98),rgba(14,14,22,.96))}
+.catalog-page .catalog-sidebar h2{margin:0;font-size:17px;white-space:nowrap}
+.catalog-page .catalog-sidebar .catalog-filters{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr)) auto;align-items:end;gap:12px}
+.catalog-page .catalog-sidebar .catalog-filters label{font-size:12px}
+.catalog-page .catalog-sidebar .catalog-filters button{width:auto;min-width:145px}
+.catalog-page .catalog-content .catalog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:stretch;gap:32px 26px}
+.catalog-page .catalog-content .film-card{width:auto;height:auto;min-width:0;flex-basis:auto;padding:0 0 14px;border-radius:16px;background:transparent;overflow:hidden}
+.catalog-page .catalog-content .film-card .pic{flex:none;width:100%;height:auto;aspect-ratio:442/500;border-radius:16px;background:linear-gradient(145deg,var(--blue-dark),var(--danger-bg))}
+.catalog-page .catalog-content .film-card .pic img{transition:transform .45s cubic-bezier(.2,.72,.25,1)}
+.catalog-page .catalog-content .film-card:hover .pic img{transform:scale(1.055)}
+.catalog-page .catalog-content .film-card .info{padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,.82));font-size:12px}
+.catalog-page .catalog-content .film-card .name{margin:12px 14px 0;text-align:left;font-size:17px;white-space:normal}
+.catalog-page .catalog-content .film-card .film-tags{margin:5px 14px 0;padding-top:4px}
+.catalog-page .catalog-content .gtag{transition:background .2s ease,color .2s ease}
+.catalog-page .page-head h1{font-size:36px}
+
+/* Film page inherits the poster, showtime, and review layout from the reference. */
+.film{grid-template-columns:minmax(280px,403px) minmax(0,1fr);gap:48px;padding-top:40px}
+.film h1{font-size:clamp(38px,4.2vw,52px)}
+.poster-big{border-radius:16px;box-shadow:0 22px 60px rgba(0,0,0,.28)}
+.gpill{background:#2540ff}
+.bigpanel{background:linear-gradient(145deg,rgba(12,8,32,.88),rgba(12,8,32,.58));border-radius:24px;padding:36px 42px}
+.dtab{transition:transform .2s ease,background .2s ease,color .2s ease}
+.dtab:hover{transform:translateY(-2px)}
+.scard{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.scard:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 14px 32px rgba(0,0,0,.25)}
+
+/* Schedule cards keep the reference's time / film / hall / price rhythm. */
+.schedule-wrap{max-width:1360px}
+.schedule-page{background:radial-gradient(900px 560px at 0 10%,rgba(var(--blue-rgb),.16),transparent 68%),radial-gradient(900px 600px at 100% 70%,rgba(var(--red-rgb),.18),transparent 68%),var(--bg)}
+.schedule-day.selected{background:linear-gradient(145deg,#fff,#ececf2);color:#101018;border-color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.schedule-day.selected b,.schedule-day.selected small{color:#58586a}
+.session-card{border-radius:16px;background:linear-gradient(105deg,rgba(20,20,28,.98),rgba(16,16,24,.94))}
+.session-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(0,0,0,.28)}
+
+/* Seat picking is a reversible selection. Server holds begin only on checkout. */
+.bk{padding-top:16px;gap:28px}
+.bk>.steps{grid-column:1/-1;margin:18px 0 0}
+.bk .card{border-radius:18px}
+.bk .seat{transform:translateZ(0)}
+.bk .seat:hover:not(:disabled):not(.sel){transform:translateY(-3px) scale(1.04);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.bk .seat.sel{animation:seat-select .2s cubic-bezier(.2,.8,.25,1) both;box-shadow:0 0 0 3px rgba(255,255,255,.13)}
+.bk .sum{box-shadow:0 20px 55px rgba(0,0,0,.22)}
+.bk .sum .btn{min-height:50px;font-size:16px}
+.bk .hold{animation:card-arrive .2s ease both}
+.steps{animation:page-arrive .32s ease both}
+
+@keyframes page-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes card-arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes seat-select{from{transform:scale(.88)}to{transform:scale(1)}}
+
+@media(max-width:1000px){
+  .catalog-page .catalog-content .catalog{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 18px}
+  .film{grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:30px}
+  .bigpanel{padding:28px 24px}
+}
+@media(max-width:720px){
+  .catalog-page .catalog-sidebar{grid-template-columns:1fr;gap:12px}
+  .catalog-page .catalog-sidebar .catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .catalog-page .catalog-sidebar .catalog-filters button{grid-column:1/-1;width:100%}
+  .catalog-page .catalog-content .catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 13px}
+  .catalog-page .catalog-content .film-card .name{margin:9px 10px 0;font-size:15px}
+  .catalog-page .catalog-content .film-card .film-tags{margin-inline:10px}
+  .film{grid-template-columns:1fr;gap:22px;padding-top:24px}
+  .film .poster-big{width:min(100%,300px);justify-self:center}
+  .bigpanel{padding:22px 16px;border-radius:18px}
+}
+@media(max-width:460px){
+  .catalog-page .catalog-content .catalog{grid-template-columns:minmax(0,282px);justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  main:not(.admin-content),.film-card,.session-card,.ccard{animation:none!important}
+  .btn,.chip,.dtab,.tbtn,.schedule-day,.seat,.film-card,.ccard,.session-card,.card,.bigpanel,.catalog-sidebar{transition:none!important}
+  .bk .seat.sel{animation:none!important}
+}
