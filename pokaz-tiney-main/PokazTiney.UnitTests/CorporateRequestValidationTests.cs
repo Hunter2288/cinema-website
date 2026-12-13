@@ -78,10 +78,13 @@ public class CorporateRequestValidationTests
         var response = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status201Created, response.StatusCode);
         var payload = JsonSerializer.SerializeToElement(response.Value);
+        Assert.Equal(1, payload.GetProperty("id").GetInt32());
+        Assert.Equal("ЗП-0001", payload.GetProperty("number").GetString());
         Assert.Equal("New", payload.GetProperty("status").GetString());
         Assert.False(string.IsNullOrWhiteSpace(payload.GetProperty("statusToken").GetString()));
         var saved = Assert.Single(fixture.Db.CorporateRequests);
         Assert.Null(saved.UserId);
+        Assert.Equal(1, saved.Id);
         Assert.Equal("New", saved.Status.ToString());
         Assert.NotEqual(payload.GetProperty("statusToken").GetString(), saved.StatusTokenHash);
     }
