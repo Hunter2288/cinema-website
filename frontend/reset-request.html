@@ -19,12 +19,11 @@
     <p class="msg" id="result" role="status"></p>
   </section>
 </main>
-<div id="footer"></div>
 <script src="config.js"></script><script src="ui-resources.js"></script>
 <script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script>
-header(); footer();
+header();
 document.getElementById("reset-request-form").onsubmit = async e => {
   e.preventDefault();
   const button = e.target.querySelector("button"); button.disabled = true;
