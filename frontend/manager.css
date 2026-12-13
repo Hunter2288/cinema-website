@@ -1,4 +1,12 @@
 .manager-page{min-height:100vh}
+.manager-page header.top .wrap{max-width:1640px;padding-inline:20px;gap:18px}
+.manager-page header.top .brand{flex:0 0 auto;gap:8px;font-size:19px}
+.manager-page header.top .brand img{height:48px}
+.manager-page header.top .hnav{flex:0 0 auto;gap:16px;white-space:nowrap}
+.manager-page header.top .hnav a,.manager-page header.top .ddbtn{white-space:nowrap;font-size:14px}
+.manager-page header.top .hsearch-box{flex:1 1 210px;width:auto;min-width:170px}
+.manager-page header.top .hlink{flex:0 0 auto;white-space:nowrap;font-size:14px}
+.manager-page header.top .hauth{flex:0 0 auto}
 .mgr-app{display:grid;grid-template-columns:260px minmax(0,1fr);flex:1;min-height:calc(100vh - 72px);background:radial-gradient(850px 600px at 0 0,rgba(var(--blue-rgb),.2),transparent 68%),radial-gradient(850px 600px at 100% 70%,rgba(var(--red-rgb),.14),transparent 68%),var(--black)}
 .mgr-sidebar{padding:30px 16px;background:rgba(13,13,19,.8);border-right:1px solid var(--border)}
 .mgr-sidebar small{display:block;padding:0 12px 12px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em}
