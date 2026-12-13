@@ -89,7 +89,7 @@ public class DoubleBookingTests
         return fixture;
     }
 
-    private static OrdersController Controller(SqliteAppDbFixture fixture) => new(fixture.Db, new TestEmailSender(), new TestRefundGateway())
+    private static OrdersController Controller(SqliteAppDbFixture fixture) => new(fixture.Db, new TestEmailSender(), new TestRefundGateway(), new TestOrderPaymentGateway())
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };

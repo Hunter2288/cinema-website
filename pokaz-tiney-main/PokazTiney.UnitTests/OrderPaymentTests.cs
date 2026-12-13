@@ -8,6 +8,16 @@ namespace PokazTiney.UnitTests;
 
 public class OrderPaymentTests
 {
+    [Fact]
+    public async Task UnconfiguredPaymentGatewayFailsClosed()
+    {
+        var result = await new UnavailableOrderPaymentGateway().PayAsync(
+            "PT-PAY", "card", 105m, "UAH", "guest@example.com", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("недоступна", result.Error);
+    }
+
     [Theory]
     [InlineData("card", TicketStatus.Paid, 1)]
     [InlineData("wallet", TicketStatus.Paid, 1)]
@@ -55,6 +65,56 @@ public class OrderPaymentTests
         Assert.Equal(0, sender.SendCount);
     }
 
+    [Fact]
+    public async Task Pay_WhenGatewayDeclines_LeavesOrderPendingAndDoesNotSendTickets()
+    {
+        await using var fixture = await CreateOrderAsync(DateTime.UtcNow);
+        var sender = new TestEmailSender();
+        var gateway = new TestOrderPaymentGateway
+        {
+            Result = new OrderPaymentResult(false, Error: "Card was declined. Try again.")
+        };
+
+        var createdAt = Assert.Single(fixture.Db.Tickets).CreatedAt;
+        var result = await Controller(fixture, sender, gateway).Pay(
+            "PT-PAY", new PayRequest("card", "guest@example.com", null), CancellationToken.None);
+
+        var error = Assert.IsType<ContentResult>(result);
+        Assert.Equal(StatusCodes.Status402PaymentRequired, error.StatusCode);
+        Assert.Contains("declined", error.Content);
+        var ticket = Assert.Single(fixture.Db.Tickets);
+        Assert.Equal(TicketStatus.Pending, ticket.Status);
+        Assert.Null(ticket.PaymentMethod);
+        Assert.Null(ticket.PaidAt);
+        Assert.Equal(createdAt, ticket.CreatedAt);
+        Assert.Equal(0, sender.SendCount);
+    }
+
+    [Fact]
+    public async Task Pay_AllowsRetryAfterGatewayDeclineWhileHoldIsActive()
+    {
+        await using var fixture = await CreateOrderAsync(DateTime.UtcNow);
+        var sender = new TestEmailSender();
+        var gateway = new TestOrderPaymentGateway
+        {
+            Result = new OrderPaymentResult(false, Error: "Card was declined. Try again.")
+        };
+        var controller = Controller(fixture, sender, gateway);
+        var request = new PayRequest("card", "guest@example.com", null);
+
+        var declined = await controller.Pay("PT-PAY", request, CancellationToken.None);
+        gateway.Result = new OrderPaymentResult(true, "2417662437");
+        var retried = await controller.Pay("PT-PAY", request, CancellationToken.None);
+
+        Assert.IsType<ContentResult>(declined);
+        Assert.IsType<OkObjectResult>(retried);
+        var ticket = Assert.Single(fixture.Db.Tickets);
+        Assert.Equal(TicketStatus.Paid, ticket.Status);
+        Assert.Equal("2417662437", ticket.PaymentReference);
+        Assert.Equal(2, gateway.CallCount);
+        Assert.Equal(1, sender.SendCount);
+    }
+
     private static async Task<SqliteAppDbFixture> CreateOrderAsync(DateTime createdAt)
     {
         var fixture = await SqliteAppDbFixture.CreateAsync();
@@ -79,7 +139,8 @@ public class OrderPaymentTests
         return fixture;
     }
 
-    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender sender) => new(fixture.Db, sender, new TestRefundGateway())
+    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender sender, TestOrderPaymentGateway? paymentGateway = null) =>
+        new(fixture.Db, sender, new TestRefundGateway(), paymentGateway ?? new TestOrderPaymentGateway())
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
