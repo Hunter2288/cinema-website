@@ -144,7 +144,7 @@ function header(active) {
        <a class="btn" href="login.html?tab=register">${t("nav.register")}</a>`;
   document.getElementById("header").innerHTML = `
     <header class="top"><div class="wrap">
-      <a class="brand" href="index.html"><img src="${active === "admin" ? "images/admin-catalog/08591da4d054958b.png" : "images/logo.png"}" alt="" onerror="this.remove()"><span>${t("common.brand")}</span></a>
+      <a class="brand" href="index.html"><img src="images/logo.png" alt=""><span>${t("common.brand")}</span></a>
       <nav class="hnav">
         <div class="dd">
           <button class="ddbtn" type="button">${t("nav.movies")} <i>▾</i></button>
