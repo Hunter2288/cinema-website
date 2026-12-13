@@ -77,7 +77,7 @@
       "booking.serviceFee": "Сервісний збір",
       "booking.total": "Всього:",
       "booking.pay": "Перейти до оплати",
-      "booking.holdHint": "Місця утримуються 10 хвилин з моменту вибору",
+      "booking.holdHint": "Місця фіксуються на 10 хвилин, коли переходите до оплати",
       "booking.maxSeats": "Максимум {count} місць за замовлення",
       "booking.invalidEmail": "Введіть коректний email",
       "booking.bookingFailed": "Не вдалося забронювати",

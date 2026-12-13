@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title></title>
   <link rel="stylesheet" href="main.css">
+  <link rel="stylesheet" href="reference-polish.css">
 </head>
 <body>
 <div id="header"></div>
@@ -32,7 +33,7 @@ const holdToken = sessionStorage.getItem("seatHoldToken") || crypto.randomUUID()
 sessionStorage.setItem("seatHoldToken", holdToken);
 const ownedHolds = new Map();
 const availabilityPolls = new Set();
-let movie, sessions = [], session, taken = new Map(), type = "std", holdLeft = 0, holdTimer = null, loadedSessionId = null;
+let movie, sessions = [], session, taken = new Map(), type = "std", holdLeft = 0, holdTimer = null, loadedSessionId = null, checkoutPending = false;
 
 const stdPrice = () => Number(session.price);
 const vipPrice = () => vipSeatPrice(stdPrice());
@@ -74,6 +75,7 @@ function draw() {
   const sub = [durText(movie.durationMinutes), movie.ageRating].filter(Boolean).join(" · ");
 
   box.innerHTML = `
+  ${stepper(2)}
   <div class="bk">
     <div>
       <div class="card"><div class="mv-head">
@@ -141,6 +143,7 @@ function draw() {
   $("ysel").onchange = async () => { type = $("ysel").value; await releaseSessionHolds(session.id); await loadSession(session); };
 
   $("seats").onclick = async e => {
+    if (checkoutPending) return;
     const b = e.target.closest(".seat");
     if (!b) return;
     const code = b.dataset.s;
@@ -149,19 +152,19 @@ function draw() {
       return;
     }
     if (b.disabled) return;
-    try {
-      if (selected.has(code)) {
-        await releaseSeat(session.id, code);
-        selected.delete(code); ownedHolds.delete(code);
-      } else {
-        if (!canAddSeat(selected.size)) { toast(t("booking.maxSeats", { count: maxOrderSeats })); return; }
-        const hold = await api("/tickets/holds", { method: "POST", body: JSON.stringify({ sessionId: session.id, seatNumber: code, holdToken }) });
-        selected.add(code); ownedHolds.set(code, hold.expiresAt);
+    if (selected.has(code)) {
+      if (ownedHolds.has(code)) {
+        try { await releaseSeat(session.id, code); }
+        catch (err) { toast(err.detail || err.message); await loadSession(session); return; }
+        ownedHolds.delete(code);
       }
-    } catch (err) {
-      toast(err.detail || err.message);
-      await loadSession(session);
-      return;
+      selected.delete(code);
+    } else {
+      if (!canAddSeat(selected.size)) { toast(t("booking.maxSeats", { count: maxOrderSeats })); return; }
+      // Selecting a seat is only a local choice. The server hold begins when
+      // the customer continues to checkout, so browsing the seat map cannot
+      // reserve seats by accident.
+      selected.add(code);
     }
     syncHoldTimer();
     renderSeats();
@@ -169,17 +172,31 @@ function draw() {
   };
 
   $("buy").onclick = async () => {
+    if (checkoutPending) return;
     const email = $("email").value.trim(), phone = $("phone").value.trim();
+    const checkoutSeats = [...selected];
+    if (!checkoutSeats.length) return;
     if (!emailOk(email)) { toast(t("booking.invalidEmail")); $("email").focus(); return; }
     if (!phoneOk(phone)) { toast(uiResources.text("common.phoneError")); $("phone").focus(); return; }
     if ($("save").checked) localStorage.setItem("contact", JSON.stringify({ email, phone }));
+    checkoutPending = true;
     $("buy").disabled = true;
+    $("buy").textContent = "Утримуємо місця…";
     try {
+      for (const seatNumber of checkoutSeats) {
+        if (ownedHolds.has(seatNumber)) continue;
+        const hold = await api("/tickets/holds", { method: "POST", body: JSON.stringify({ sessionId: session.id, seatNumber, holdToken }) });
+        ownedHolds.set(seatNumber, hold.expiresAt);
+      }
       const order = await api("/orders", { method: "POST",
-        body: JSON.stringify({ sessionId: session.id, seats: [...selected], userId: USER_ID, email, phone, holdToken }) });
+        body: JSON.stringify({ sessionId: session.id, seats: checkoutSeats, userId: USER_ID, email, phone, holdToken }) });
       sessionStorage.setItem("orderEmail:" + order.number, email);
       location.href = "payment.html?order=" + encodeURIComponent(order.number);
     } catch (err) {
+      try { await releaseSessionHolds(session.id); } catch {}
+      ownedHolds.clear();
+      checkoutPending = false;
+      $("buy").textContent = t("booking.pay");
       toast(err.detail || t("booking.bookingFailed"));
       await loadSession(session);
     }
@@ -240,9 +257,12 @@ async function refreshAvailability(sessionId) {
   try {
     const tickets = await api("/tickets/availability?sessionId=" + sessionId + "&holdToken=" + encodeURIComponent(holdToken));
     if (session?.id !== sessionId) return;
-    const availability = window.seatMapAvailability.reconcile(tickets, selected, ownedHolds);
+    const availability = window.seatMapAvailability.reconcile(tickets, ownedHolds.keys(), ownedHolds);
     taken = availability.statuses;
-    selected.clear(); availability.selected.forEach(seat => selected.add(seat));
+    availability.selected.forEach(seat => selected.add(seat));
+    for (const seat of [...selected]) {
+      if (taken.has(seat) && !availability.ownedHolds.has(seat)) selected.delete(seat);
+    }
     ownedHolds.clear(); availability.ownedHolds.forEach((expiresAt, seat) => ownedHolds.set(seat, expiresAt));
     syncHoldTimer();
     renderSeats();
