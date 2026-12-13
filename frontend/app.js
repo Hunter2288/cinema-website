@@ -168,7 +168,7 @@ function wireRail(root) {
 // ---------- шапка і підвал ----------
 function header(active) {
     const right = USER
-    ? USER.role === "Admin" ? "" : `<a class="avatar" href="profile.html" title="${t("nav.myProfile")}">${USER.avatarUrl ? `<img src="${esc(USER.avatarUrl)}" alt="">` : esc((USER.name || "?").charAt(0).toUpperCase())}</a>`
+    ? USER.role === "Admin" ? `<a class="btn dark" href="profile.html" title="${t("nav.myProfile")}">${t("nav.myProfile")}</a>` : `<a class="avatar" href="profile.html" title="${t("nav.myProfile")}">${USER.avatarUrl ? `<img src="${esc(USER.avatarUrl)}" alt="">` : esc((USER.name || "?").charAt(0).toUpperCase())}</a>`
     : `<a class="btn dark" href="login.html">${t("nav.signIn")}</a>
        <a class="btn" href="login.html?tab=register" translate="no"><span translate="no">Реєстрація</span></a>`;
   document.getElementById("header").innerHTML = `
