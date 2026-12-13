@@ -182,7 +182,7 @@ header.top .wrap{display:flex;align-items:center;gap:clamp(12px,1.25vw,20px);hei
 
 /* ---------- підвал ---------- */
 footer{border-top:1px solid var(--line);margin-top:50px;padding:26px 0;color:var(--muted);font-size:.85rem}
-footer.big{background:var(--blue-dark);border:0;margin-top:60px;padding:44px 0 26px;color:var(--text2);font-size:1rem}
+footer.big{background:var(--blue-dark);border:0;margin-top:24px;padding:44px 0 26px;color:var(--text2);font-size:1rem}
 .foot4{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:40px}
 .foot4 h4{color:var(--text2);font-weight:500;font-size:1rem;margin-bottom:16px;display:inline-block;padding-bottom:4px;border-bottom:1px solid var(--red)}
 .foot4 ul{list-style:none;display:grid;gap:12px}
