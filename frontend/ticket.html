@@ -103,7 +103,7 @@ function draw() {
     "&body=" + encodeURIComponent(`${m.title}\n${dt}\n${[s.hall, s.location].filter(Boolean).join(" · ")}\n${seatsText(order.seats.map(x => x.code))}${uiResources.text("auto.17e2ad421e")}${orderLabel(order.number)}`);
 
   if ($("cancel")) $("cancel").onclick = async () => {
-    if (!await confirmDialog(uiResources.text("auto.bf7c9e0b1e"), uiResources.text("auto.6bf8f8fc8a"))) return;
+    if (!await confirmTicketCancellation(order)) return;
     try {
       await api(`/orders/${encodeURIComponent(num)}/cancel`, { method: "POST", body: JSON.stringify({ email: accessEmail || order.email }) });
       toast(uiResources.text("auto.1ba19cde2d"));

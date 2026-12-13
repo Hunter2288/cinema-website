@@ -62,12 +62,7 @@ function draw() {
         <label class="f"><span>${uiResources.text("auto.ad556d9b3d")}</span><input id="pf-bd" type="date"></label>
         <label class="f full"><span>${uiResources.text("auto.822f9fd9ba")}</span><input id="pf-phone" type="tel" placeholder="+380 __ ___ __ __"></label>
         <h3>${uiResources.text("auto.8306ed78b7")}</h3>
-        <div><button class="btn dark" id="pwtoggle">${uiResources.text("auto.77bb9620cd")}</button></div>
-        <div class="pwbox" id="pwbox">
-          <label class="f"><span>${uiResources.text("auto.6be5012ac4")}</span><input id="pw0" type="password" autocomplete="current-password"></label>
-          <label class="f"><span>${uiResources.text("auto.18df3da9b4")}</span><input id="pw1" type="password" autocomplete="new-password"></label>
-          <button class="btn" id="pwsave">${uiResources.text("auto.e680527cae")}</button>
-        </div>
+        <div><a class="btn dark" href="new-password.html">${uiResources.text("auto.77bb9620cd")}</a></div>
       </div>
     </div>
 
@@ -99,8 +94,6 @@ function draw() {
     try { avatar = await resizeImage(f); paintAvatar(); }
     catch (err) { toast(err.message); }
   };
-  $("pwtoggle").onclick = () => $("pwbox").classList.toggle("open");
-  $("pwsave").onclick = changePassword;
   $("out").onclick = logout;
   $("del").onclick = deleteAccount;
 
@@ -114,7 +107,9 @@ function draw() {
   };
   $("tlist").onclick = async e => {
     const b = e.target.closest("[data-cancel]");
-    if (!b || !await confirmDialog(uiResources.text("auto.60973d05c8"), uiResources.text("auto.6bf8f8fc8a"))) return;
+    if (!b) return;
+    const selectedOrder = orders.find(order => order.number === b.dataset.cancel);
+    if (!selectedOrder || !await confirmTicketCancellation(selectedOrder)) return;
     try {
       await api(`/orders/${encodeURIComponent(b.dataset.cancel)}/cancel`, { method: "POST" });
       orders = await api("/orders?userId=" + USER_ID);
@@ -157,15 +152,6 @@ async function save() {
     toast(uiResources.text("auto.ed78782bb2"));
   } catch (err) { toast(err.detail || uiResources.text("auto.af9fc5cf4a")); }
   $("save").disabled = false;
-}
-
-async function changePassword() {
-  try {
-    await api(`/users/${USER_ID}/password`, { method: "POST", body: JSON.stringify({ oldPassword: $("pw0").value, newPassword: $("pw1").value }) });
-    $("pw0").value = ""; $("pw1").value = "";
-    $("pwbox").classList.remove("open");
-    toast(uiResources.text("auto.f28f989bd1"));
-  } catch (err) { toast(err.detail || uiResources.text("auto.d03eed0167")); }
 }
 
 async function deleteAccount() {
