@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0c12">
+  <title>Огляд — адмін-панель | Показ тіней</title>
+  <link rel="stylesheet" href="main.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-page">
+  <div id="header"></div>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" aria-label="Навігація адмін-панелі">
+      <p class="admin-sidebar-label">АДМІН-ПАНЕЛЬ</p>
+      <a class="active" href="admin.html" aria-current="page">Огляд</a>
+      <a href="admin-movies.html">Каталог фільмів</a>
+      <a href="admin-sessions.html">Календар сеансів</a>
+      <a href="admin-orders.html">Замовлення</a>
+      <a href="admin-orders.html#order-stats">Статистика</a>
+      <a href="admin-access.html">Доступи та ролі</a>
+    </aside>
+    <main class="admin-content admin-dashboard">
+      <div class="admin-title-row">
+        <div><h1>Огляд кінотеатру</h1><p>Керування каталогом, сеансами, замовленнями та доступами</p></div>
+        <button class="admin-secondary" id="refresh-dashboard" type="button">Оновити дані</button>
+      </div>
+      <section class="dashboard-welcome" aria-labelledby="dashboard-greeting">
+        <div><span class="dashboard-eyebrow">ПАНЕЛЬ КЕРУВАННЯ</span><h2 id="dashboard-greeting">Вітаємо, <span id="admin-name">адміністраторе</span></h2><p>Актуальна зведена інформація з системи кінотеатру.</p></div>
+        <span class="dashboard-date" id="dashboard-date"></span>
+      </section>
+      <section class="order-stats dashboard-stats" aria-label="Показники кінотеатру">
+        <article><span>Фільми в каталозі</span><strong id="stat-movies">—</strong><small>Усі статуси публікації</small></article>
+        <article><span>Найближчі сеанси</span><strong id="stat-sessions">—</strong><small>Наступні 30 днів</small></article>
+        <article><span>Замовлення</span><strong id="stat-orders">—</strong><small>Останні 30 днів</small></article>
+        <article><span>Користувачі</span><strong id="stat-users">—</strong><small>Облікові записи системи</small></article>
+      </section>
+      <div class="dashboard-grid">
+        <section class="dashboard-panel">
+          <div class="dashboard-panel-heading"><div><h2>Швидкий доступ</h2><p>Основні інструменти адміністратора</p></div></div>
+          <div class="dashboard-shortcuts">
+            <a href="admin-movies.html"><span class="shortcut-icon">▣</span><span><strong>Каталог фільмів</strong><small>Додавання, редагування та публікація</small></span><b aria-hidden="true">→</b></a>
+            <a href="admin-sessions.html"><span class="shortcut-icon">▦</span><span><strong>Календар сеансів</strong><small>Розклад і керування залами</small></span><b aria-hidden="true">→</b></a>
+            <a href="admin-orders.html"><span class="shortcut-icon">▤</span><span><strong>Замовлення та статистика</strong><small>Квитки, оплати й повернення</small></span><b aria-hidden="true">→</b></a>
+            <a href="admin-access.html"><span class="shortcut-icon">♙</span><span><strong>Доступи та ролі</strong><small>Користувачі й права в системі</small></span><b aria-hidden="true">→</b></a>
+          </div>
+        </section>
+        <section class="dashboard-panel dashboard-recent">
+          <div class="dashboard-panel-heading"><div><h2>Останні замовлення</h2><p>За останні 30 днів</p></div><a href="admin-orders.html">Усі замовлення <span aria-hidden="true">→</span></a></div>
+          <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Номер</th><th>Клієнт</th><th>Сума</th><th>Статус</th></tr></thead><tbody id="recent-orders"><tr><td colspan="4" class="admin-loading">Завантаження…</td></tr></tbody></table></div>
+        </section>
+      </div>
+      <p id="admin-message" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <div id="footer"></div>
+  <script src="config.js"></script>
+  <script src="ui-resources.js"></script>
+  <script src="ui-resources.uk-UA.js"></script>
+  <script src="app.js"></script>
+  <script src="admin-dashboard.js"></script>
+</body>
+</html>

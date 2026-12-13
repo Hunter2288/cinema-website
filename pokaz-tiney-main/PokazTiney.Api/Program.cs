@@ -119,6 +119,8 @@ if (app.Environment.IsStaging())
     await StagingDataSeeder.SeedStagingDataAsync(db, builder.Configuration);
 }
 
+await AdminAccountBootstrapper.EnsureAsync(app.Services, builder.Configuration, app.Logger);
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

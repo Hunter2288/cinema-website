@@ -182,7 +182,7 @@ function header(active) {
         <a href="schedule.html">${t("nav.schedule")}</a>
         <a href="index.html#soon">${t("nav.upcoming")}</a>
         ${USER && ["Manager", "Admin"].includes(USER.role) ? `<a href="manager.html">${t("nav.requests")}</a>` : ""}
-        ${USER && USER.role === "Admin" && active !== "admin" ? `<a href="admin-movies.html">${t("nav.admin")}</a>` : ""}
+        ${USER && USER.role === "Admin" && active !== "admin" ? `<a href="admin.html">${t("nav.admin")}</a>` : ""}
       </nav>
       <div class="hsearch-box">
         <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='catalog.html?q='+encodeURIComponent(this.q.value.trim())">

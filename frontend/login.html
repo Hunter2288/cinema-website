@@ -96,7 +96,7 @@
     const next = /^[\w.-]+\.html(\?[\w=&.%-]*)?$/.test(nextRaw) ? nextRaw : "index.html";
     function destinationFor(user) {
       if (next !== "index.html") return next;
-      if (user.role === "Admin") return "admin-movies.html";
+      if (user.role === "Admin") return "admin.html";
       if (user.role === "Manager") return "manager.html";
       return next;
     }
