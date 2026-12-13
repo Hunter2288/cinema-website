@@ -14,11 +14,11 @@ h1,h2,h3{font-weight:500}
 
 /* ---------- шапка ---------- */
 header.top{position:sticky;top:0;z-index:30;background:var(--black);border-bottom:1px solid var(--border)}
-header.top .wrap{display:flex;align-items:center;gap:26px;height:76px;max-width:1360px}
+header.top .wrap{display:flex;align-items:center;gap:clamp(12px,1.25vw,20px);height:76px;width:min(100%,1600px);max-width:1600px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.25rem;white-space:nowrap}
 .brand img{height:58px;width:auto;object-fit:contain}
-.hnav{display:flex;align-items:center;gap:26px;font-size:.95rem;color:var(--text2)}
-.hnav a,.ddbtn{padding:6px 0;color:inherit;background:none;border:0;font:inherit;cursor:pointer}
+.hnav{display:flex;align-items:center;flex:0 0 auto;gap:clamp(14px,1.3vw,20px);font-size:.95rem;color:var(--text2);white-space:nowrap}
+.hnav a,.ddbtn{padding:6px 0;color:inherit;background:none;border:0;font:inherit;cursor:pointer;white-space:nowrap}
 .hnav a:hover,.ddbtn:hover{color:var(--text)}
 .dd{position:relative}
 .ddbtn i{font-style:normal;font-size:.7rem;margin-left:4px}
@@ -58,7 +58,7 @@ header.top .wrap{display:flex;align-items:center;gap:26px;height:76px;max-width:
 .search-all small{color:var(--muted);font-size:11px}
 @keyframes search-open{from{opacity:0;transform:translate(-50%,-6px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes dropdown-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-.hlink{white-space:nowrap;color:var(--text2)}
+.hlink{flex:0 0 auto;white-space:nowrap;color:var(--text2)}
 .hlink:hover{color:var(--text)}
 .hauth{display:flex;gap:12px;align-items:center}
 .avatar{width:40px;height:40px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:700}

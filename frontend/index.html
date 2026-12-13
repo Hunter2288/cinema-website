@@ -33,11 +33,21 @@ header("home"); footer();
 })();
 
 /* ---------- слайдер ---------- */
+const HERO_BACKDROPS = {
+  "Дюна: Частина друга": "images/backdrops/dune-part-two.jpg",
+  "Опенгеймер": "images/backdrops/oppenheimer.jpg",
+  "Барбі": "images/backdrops/barbie.jpg",
+  "Бетмен": "images/backdrops/batman.jpg",
+  "Інтерстеллар": "images/backdrops/interstellar.jpg",
+  "Коко": "images/backdrops/coco.jpg"
+};
+const heroImage = movie => movie.backdropUrl || HERO_BACKDROPS[movie.title] || movie.posterUrl;
+
 function initHero(list) {
   const el = document.getElementById("hero");
   if (!list.length) { el.remove(); return; }
   el.innerHTML = list.map((m, k) => {
-    const bg = m.backdropUrl || m.posterUrl;
+    const bg = heroImage(m);
     return `<div class="slide ${k ? "" : "on"}" ${bg ? `style="background-image:url('${esc(bg)}')"` : ""}>
       <div class="slide-body">
         <h1>${esc(m.title)}</h1>
@@ -153,7 +163,7 @@ function render(movies, sessions) {
   const soon = movies.filter(m => m.releaseDate && new Date(m.releaseDate) > now)
                      .sort((a, b) => new Date(a.releaseDate) - new Date(b.releaseDate));
 
-  const withBg = released.filter(m => m.backdropUrl);
+  const withBg = released.filter(m => m.backdropUrl || HERO_BACKDROPS[m.title]);
   const heroList = (withBg.length ? withBg : released).slice(0, 6);
   initHero(heroList);
 

@@ -6,7 +6,7 @@ header.top .wrap{height:72px}
 header.top .brand img{height:48px}
 header.top .hsearch-box{flex:0 1 260px;width:260px}
 header.top .hsearch input{background:#1b1b24;border-color:#272733}
-header.top .hnav{gap:28px}
+header.top .hnav{gap:clamp(14px,1.3vw,20px);white-space:nowrap}
 
 /* Small, consistent motion across the customer pages. */
 main:not(.admin-content){animation:page-arrive .42s cubic-bezier(.2,.72,.25,1) both}
