@@ -469,6 +469,12 @@ footer.big .copy{margin-top:34px;padding-top:22px;border-top:1px solid var(--red
 
 /* Catalog and password screens follow the shared UI kit and enter softly. */
 .catalog-layout{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;gap:26px;margin-bottom:48px;animation:content-enter .32s ease both}
+.catalog-layout.search-results{grid-template-columns:minmax(0,1fr)}
+.catalog-layout.search-results .catalog-sidebar{display:none}
+.catalog-layout.search-results .catalog-empty{min-height:240px;padding:20px;border:0;background:transparent}
+.catalog-layout.search-results .catalog-empty .empty-icon{width:64px;height:64px}
+.catalog-layout.search-results .empty-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.catalog-layout.search-results .empty-actions .btn{min-width:156px}
 .catalog-sidebar{position:sticky;top:96px;margin:0;padding:20px}
 .catalog-sidebar h2{font-size:var(--text-h4);font-weight:700;margin-bottom:18px}
 .catalog-sidebar .catalog-filters{display:grid;align-items:stretch;gap:14px;margin:0}
@@ -558,3 +564,6 @@ footer.big .copy{margin-top:34px;padding-top:22px;border-top:1px solid var(--red
 @media(max-width:720px){.search-popover:not([hidden]){animation:search-open-mobile .18s ease-out both}}
 @media(max-width:460px){.catalog-content .catalog{grid-template-columns:minmax(0,282px)}.recommendation-grid{grid-template-columns:minmax(0,282px);justify-content:center}.catalog-sidebar .catalog-filters{grid-template-columns:1fr}.catalog-sidebar .catalog-filters button{grid-column:auto}.auth-reset{width:calc(100% - 28px);padding:30px 0}.auth-reset .card{padding:24px 20px}}
 @media(prefers-reduced-motion:reduce){.select-menu,.ddmenu,.search-popover:not([hidden]),.auth-reset .card{animation:none!important;scroll-behavior:auto!important}.select-trigger,.select-chevron,.select-option,.back-login,.password-meter-track i,.password-rules i{transition:none!important}}
+@media(max-width:600px){header.top .wrap{gap:10px;height:64px;padding-inline:12px}.brand{gap:6px;font-size:15px}.brand img{height:42px}.hnav,.hlink{display:none}.hsearch-box{width:auto;min-width:0;flex:1 1 90px;margin:0}.hsearch input{height:38px;padding-inline:36px 8px;font-size:12px}.hsearch-icon{left:11px}.hauth{gap:6px}.hauth .btn{min-width:0;min-height:38px;padding:0 10px;font-size:12px}}
+@media(max-width:720px){.rail .film-card.ccard{width:100%;min-width:0;flex-basis:calc((100% - var(--gap))/var(--n))}}
+@media(max-width:600px){html,body{overflow-x:clip}.cgrid{grid-template-columns:minmax(0,282px);justify-content:center}}
