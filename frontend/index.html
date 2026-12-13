@@ -84,7 +84,7 @@ function todaySection(sessions) {
   if (!list.length) return "";
   const showDate = title !== uiResources.text("auto.0195f7a8e2");
   return `<section class="block" id="schedule"><div class="wrap">
-    <div class="shead"><h2>${title}</h2><a class="btn teal" href="schedule.html">${uiResources.text("auto.8587143636")}</a></div>
+    <div class="shead"><h2>${title}</h2><a class="btn line" href="schedule.html">${uiResources.text("auto.8587143636")}</a></div>
     <div class="today">${list.map(s => `
       <a class="tcard" href="booking.html?session=${s.id}">
         <div class="trow"><b class="ttime">${fmtTime(s.startTime)}</b><span class="pill-red">${uiResources.text("auto.b1b692ce42")}</span></div>
@@ -99,7 +99,7 @@ function cinemaSection(released) {
   return `<section class="block"><div class="wrap">
     <div class="shead">
       <div><h2>${uiResources.text("auto.02b26ec96c")}</h2><div class="subh">${uiResources.text("auto.c93ecf1095")}</div></div>
-      <a class="btn teal" href="catalog.html">${uiResources.text("auto.394135d9ba")}</a>
+      <a class="btn line" href="catalog.html">${uiResources.text("auto.394135d9ba")}</a>
     </div>
     <div class="chips" id="chips">${genres.map((g, i) => `<button class="chip ${i ? "" : "on"}" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
     <div class="cgrid" id="cgrid"></div>
@@ -138,7 +138,7 @@ const moreHtml = list => list.length ? `
 
 const soonHtml = list => `
   <section class="block" id="soon"><div class="wrap">
-    <div class="shead"><h2>${uiResources.text("auto.d8707220f7")}</h2><a class="btn teal" href="catalog.html">${uiResources.text("auto.394135d9ba")}</a></div>
+    <div class="shead"><h2>${uiResources.text("auto.d8707220f7")}</h2><a class="btn line" href="catalog.html">${uiResources.text("auto.394135d9ba")}</a></div>
     <div class="railwrap">
       <button class="rail-arrow l" aria-label="${uiResources.attribute("auto.1a9fb1f3cf")}">‹</button>
       <div class="rail soon">${list.map(m => filmCard(m, true)).join("")}</div>

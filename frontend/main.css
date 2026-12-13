@@ -2,7 +2,7 @@
   /* Shared Pokaz Tinei UI kit tokens */
   --bg:#0a0a0f;--panel:#15151d;--panel2:#1a1a22;--line:#2a2a36;
   --red:#e11d2e;--red-hover:#ff3b4d;--text:#ffffff;--muted:#9a9aae;--ok:#2fbf71;
-  --teal:#2aa4d6;--blue:#2447f5;--blue-dark:#0e1a5c;--yellow:#ffd166;
+  --blue:#2447f5;--blue-dark:#0e1a5c;--yellow:#ffd166;
   --warning:#b8893a;--input:#0f0f16;--card:#15151d;
   --font-body:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
   --text-h1:52px;--text-h2:34px;--text-h3:28px;--text-h4:22px;
@@ -52,15 +52,19 @@ header.top .wrap{display:flex;align-items:center;gap:26px;height:72px;max-width:
 .btn:hover{background:var(--red-hover);border-color:var(--red-hover)}
 .btn.dark{background:#23242c;border-color:#23242c;color:var(--text)}
 .btn.dark:hover{background:#2e2f39;border-color:#2e2f39}
-.btn.outline{background:rgba(0,0,0,.35);color:var(--red-hover)}
-.btn.outline:hover{background:rgba(225,29,46,.16)}
-.btn.teal{background:transparent;border-color:var(--teal);color:var(--teal);font-weight:500;border-radius:4px;padding:9px 18px}
-.btn.teal:hover{background:rgba(42,164,214,.14)}
+.btn.outline,.btn.line{background:transparent;border-color:#fff;color:#fff}
+.btn.outline:hover,.btn.line:hover{background:rgba(255,255,255,.12)}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
 .btn.ghost:hover{border-color:var(--red-hover);background:transparent}
 .btn.small{padding:7px 14px;font-size:.88rem}
 .btn.block-btn{width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/* кнопки-іконки: + / ♡ / ✕ */
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:1.1rem;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.icon-btn:hover{background:#2e2f39;border-color:var(--red-hover)}
+.icon-btn.ghost{background:transparent}
+.icon-btn.round{border-radius:50%}
+.icon-btn.danger:hover{border-color:var(--red);color:var(--red-hover)}
 
 /* ---------- рейтинг / тривалість ---------- */
 .meta{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0 18px}
@@ -97,7 +101,7 @@ header.top .wrap{display:flex;align-items:center;gap:26px;height:72px;max-width:
 /* сеанси сьогодні */
 .today{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .tcard{display:block;background:rgba(4,7,30,.9);border:1px solid #1f2756;border-radius:12px;padding:16px 18px;transition:border-color .15s,transform .15s}
-.tcard:hover{border-color:var(--teal);transform:translateY(-2px)}
+.tcard:hover{border-color:var(--red-hover);transform:translateY(-2px)}
 .trow{display:flex;justify-content:space-between;align-items:center}
 .ttime{font-size:1.9rem;font-weight:700}
 .pill-red{background:var(--red);border-radius:4px;font-size:.72rem;font-weight:700;padding:2px 10px}
@@ -249,8 +253,16 @@ footer.big .copy{margin-top:34px;padding-top:22px;border-top:1px solid var(--red
 .card>h3,.card h3.t{font-size:1.35rem;font-weight:700;margin-bottom:18px}
 .btn.white{background:#fff;color:#000;border-color:#fff}
 .btn.white:hover{background:#e6e6ea;border-color:#e6e6ea}
-.btn.line{background:transparent;border-color:#fff;color:#fff}
-.btn.line:hover{background:rgba(255,255,255,.1)}
+/* повідомлення про помилку поля */
+.field-error{color:#ff5a5f;font-size:11px;margin-top:6px}
+.field-required::after{content:" *";color:#ff5a5f}
+/* модальне вікно */
+.modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:20px;background:rgba(4,4,10,.72)}
+.modal.open{display:grid}
+.modal-card{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+.modal-card h3{font-size:var(--text-h4);margin-bottom:8px}
+.modal-card p{color:var(--muted);font-size:var(--text-small)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 
 /* ---------- кроки ---------- */
 .steps{display:flex;align-items:center;margin:32px 0 20px;flex-wrap:wrap;gap:6px 0}
@@ -312,8 +324,9 @@ footer.big .copy{margin-top:34px;padding-top:22px;border-top:1px solid var(--red
 .due b{font-size:2.2rem}
 
 /* ---------- квиток ---------- */
-.okbar{border:1px solid #1f8a56;background:rgba(10,44,28,.75);border-radius:10px;padding:14px 22px;margin-bottom:22px}
-.okbar.warn{border-color:#8a6a1f;background:rgba(44,32,8,.75)}
+.okbar{border:1px solid rgba(47,191,113,.55);background:rgba(47,191,113,.1);border-radius:10px;padding:14px 22px;margin-bottom:22px}
+.okbar.warn{border-color:rgba(184,137,58,.55);background:rgba(184,137,58,.12)}
+.okbar.err{border-color:rgba(225,29,46,.55);background:rgba(225,29,46,.1)}
 .okbar b{display:block;font-size:1.1rem}
 .okbar small{color:var(--muted)}
 .tgrid{display:grid;grid-template-columns:1fr 420px;gap:22px;align-items:start}
@@ -352,9 +365,9 @@ footer.big .copy{margin-top:34px;padding-top:22px;border-top:1px solid var(--red
 .tk .acts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .tk .info{display:grid;gap:5px;font-size:1.05rem}
 .tk .qr{background:#fff;padding:8px;border-radius:6px;width:max-content;justify-self:end}
-.stbadge{display:inline-block;width:max-content;background:#2f6f4a;color:#d9ffe9;border-radius:99px;padding:3px 14px;font-size:.85rem}
-.stbadge.pending{background:#b3862f;color:#fff}
-.stbadge.cancelled{background:#6d2a33;color:#fff}
+.stbadge{display:inline-block;width:max-content;background:#17422f;color:#72e2a6;border-radius:99px;padding:3px 14px;font-size:.85rem}
+.stbadge.pending{background:#493a1e;color:#f2ca70}
+.stbadge.cancelled{background:#451c23;color:#ff8993}
 .req{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:24px 28px;flex-wrap:wrap;margin-bottom:14px}
 .req h3{font-size:1.3rem}
 .pfoot{display:flex;justify-content:space-between;align-items:center;margin-top:40px;gap:16px}
