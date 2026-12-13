@@ -14,6 +14,7 @@
 <script src="config.js"></script>
 <script src="ui-resources.js"></script>
 <script src="ui-resources.uk-UA.js"></script>
+<script src="kyiv-date.js"></script>
 <script src="app.js"></script>
 <script>
 header("private"); footer();
@@ -44,7 +45,7 @@ const fmtD = v => v ? v.split("-").reverse().join(".") : "—";
 })();
 
 function draw() {
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const tomorrow = kyivDateUtils.dateAfterDays(new Date(), 1);
   box.innerHTML = `
   <div class="pvhead" style="padding-top:34px"><h1>${uiResources.text("auto.c841694375")}</h1>
     <p>${uiResources.text("auto.3f3a084b35")}</p></div>
