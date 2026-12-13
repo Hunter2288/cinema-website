@@ -48,6 +48,11 @@ const byTime = (a, b) => new Date(a.startTime) - new Date(b.startTime);
     const movieId = picked ? picked.movieId : mid;
     if (!movieId) { location.replace("catalog.html"); return; }
 
+    if (picked && new Date(picked.startTime) <= new Date()) {
+      box.innerHTML = `<p class="msg err">${t("booking.sessionStarted")} <a href="film.html?id=${picked.movieId}" style="text-decoration:underline">${t("booking.chooseAnotherSession")}</a></p>`;
+      return;
+    }
+
     movie = await api("/movies/" + movieId);
     sessions = all.filter(s => s.movieId === movieId && new Date(s.startTime) > new Date()).sort(byTime);
     if (!sessions.length) {
