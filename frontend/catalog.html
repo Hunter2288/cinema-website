@@ -28,6 +28,11 @@ header("films"); footer();
 const rawQuery = (new URLSearchParams(location.search).get("q") || "").trim();
 const q = rawQuery.toLocaleLowerCase("uk-UA");
 const box = document.getElementById("catalog");
+if (q) {
+  document.querySelector(".catalog-layout").classList.add("search-results");
+  const searchInput = document.querySelector(".hsearch input[name='q']");
+  if (searchInput) searchInput.value = rawQuery;
+}
 if (q) document.getElementById("ttl").textContent = `Результати пошуку за «${rawQuery}»`;
 
 const filters = document.getElementById("filters");
@@ -38,7 +43,7 @@ Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
   const recommendations = all.filter(movie => movie.publicationStatus !== "Draft").slice()
     .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)
       || (Date.parse(b.releaseDate || "") || 0) - (Date.parse(a.releaseDate || "") || 0)
-      || a.id - b.id).slice(0, 4);
+      || a.id - b.id).slice(0, 5);
   filters.innerHTML = `
     <label>${uiResources.text("auto.4255443ef5")}<select id="genre-filter"><option value="">${uiResources.text("auto.ccfe1e64b9")}</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select>
     </label>
@@ -62,8 +67,8 @@ Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
       <div class="catalog-empty">
         <div class="empty-icon" aria-hidden="true">⌕</div>
         <h2>${uiResources.text("auto.87af61c537")}</h2>
-        <p>Спробуйте змінити запит або вибрати інший жанр.</p>
-        <a class="btn" href="catalog.html">Переглянути всі фільми</a>
+        <p>${q ? "Перевірте написання або спробуйте інший запит." : "Спробуйте змінити запит або вибрати інший жанр."}</p>
+        ${q ? `<div class="empty-actions"><a class="btn" href="catalog.html">До каталогу</a><a class="btn dark" href="index.html">На головну</a></div>` : `<a class="btn" href="catalog.html">Переглянути всі фільми</a>`}
       </div>
       ${recommendations.length ? `<section class="recommendations"><h2>Можливо, вам сподобається</h2><div class="recommendation-grid">${recommendations.map(m => filmCard(m, false)).join("")}</div></section>` : ""}`;
   };

@@ -216,7 +216,7 @@ header.bar .back:hover { color: var(--text); }
   cursor: pointer;
 }
 #login .link,
-#register .sw button {
+#register .register-switch button {
   padding: 0;
   border: 0;
   background: transparent;
@@ -228,7 +228,7 @@ header.bar .back:hover { color: var(--text); }
 }
 #login .link { font-size: 14px; white-space: nowrap; }
 #login .link:hover,
-#register .sw button:hover { color: var(--red-hover); text-decoration: underline; }
+#register .register-switch button:hover { color: var(--red-hover); text-decoration: underline; }
 #l-err,
 #r-err {
   flex: 0 0 auto;
@@ -342,12 +342,19 @@ header.bar .back:hover { color: var(--text); }
   accent-color: var(--red);
 }
 #register .submit { font-size: 15px; }
-#register .sw {
+#register .register-switch {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
   margin: 12px 0 0;
   color: var(--text2);
   font-size: 12px;
   line-height: 18px;
   text-align: center;
+  white-space: nowrap;
 }
 #register .register-note {
   margin: 8px 0 0;
