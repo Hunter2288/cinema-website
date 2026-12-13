@@ -91,7 +91,7 @@ if (app.Environment.IsStaging())
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    await StagingDataSeeder.SeedStagingDataAsync(db);
+    await StagingDataSeeder.SeedStagingDataAsync(db, builder.Configuration);
 }
 
 if (app.Environment.IsDevelopment())

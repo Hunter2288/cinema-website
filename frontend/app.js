@@ -257,8 +257,19 @@ function footer() {
         <li><a href="private.html">${t("nav.privateShow")}</a></li>
         <li><a href="index.html">${t("footer.about")}</a></li></ul></div>
       <div><h4>${t("footer.social")}</h4>
-        <div class="soc"><span>${ICONS.fb}</span><span>${ICONS.ig}</span><span>${ICONS.tg}</span><span>${ICONS.yt}</span></div></div>
+        <div class="soc">
+          <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">${ICONS.fb}</a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">${ICONS.ig}</a>
+          <a href="https://telegram.org/" target="_blank" rel="noopener noreferrer" aria-label="Telegram">${ICONS.tg}</a>
+          <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">${ICONS.yt}</a>
+        </div></div>
     </div>
+    <section class="tmdb-credit" aria-label="Кредити джерела даних">
+      <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database">
+        <img src="images/tmdb-logo.svg" alt="The Movie Database (TMDB)">
+      </a>
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </section>
     <div class="copy">${t("footer.copyright")}</div>
   </div></footer>`;
 }
