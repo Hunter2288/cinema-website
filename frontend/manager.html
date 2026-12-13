@@ -5,35 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>__UIR_cffcd1e601__</title>
   <link rel="stylesheet" href="main.css">
-  <style>
-    .mgr-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px}
-    .mgr-stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.mgr-stat{padding:12px 16px;background:var(--card);border-radius:var(--r-md);min-width:110px}
-    .mgr-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.mgr-filters input,.mgr-filters select{padding:10px;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:var(--r-md)}
-    .mgr-list{display:grid;gap:10px}.mgr-item{padding:14px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer}.mgr-item:hover,.mgr-item.active{border-color:var(--warning)}.mgr-item p{margin:5px 0;color:var(--muted)}
-    .mgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mgr-history{border-top:1px solid var(--border);margin-top:18px;padding-top:12px}.mgr-error{color:var(--error)}.mgr-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-    #decision-dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);max-width:460px;width:calc(100% - 32px)}#decision-dialog::backdrop{background:rgba(var(--black-rgb),.72)}#decision-dialog textarea{width:100%;min-height:100px;margin:10px 0;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:var(--r-md);padding:10px}
-    #proposal-dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);max-width:460px;width:calc(100% - 32px)}#proposal-dialog::backdrop{background:rgba(var(--black-rgb),.72)}#proposal-date{display:block;width:100%;margin:10px 0;padding:10px;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:var(--r-md)}
-    @media(max-width:800px){.mgr-grid{grid-template-columns:1fr}}
-  </style>
+  <link rel="stylesheet" href="manager.css">
 </head>
-<body>
+<body class="manager-page">
 <div id="header"></div>
-<main class="wrap">
-  <h1>__UIR_6d7351e294__</h1>
-  <div id="stats" class="mgr-stats"></div>
-  <div class="mgr-grid">
-    <section class="card">
-      <div class="mgr-filters">
-        <input id="search" placeholder="__UIR_1dc9356de9__">
-        <select id="status"><option value="">__UIR_02b9c00d36__</option><option>New</option><option>UnderReview</option><option>Confirmed</option><option>Rejected</option></select>
-        <input id="from" type="date"><input id="to" type="date">
-        <button class="btn" id="filter">__UIR_d1c69e0430__</button>
-      </div>
-      <div id="list" class="mgr-list"></div>
-      <div class="mgr-pager"><button class="btn line" id="prev">__UIR_1a9fb1f3cf__</button><span id="page"></span><button class="btn line" id="next">__UIR_daaeb49d11__</button></div>
-    </section>
-    <section class="card" id="detail"><p class="msg">__UIR_cbe9351953__</p></section>
-  </div>
+<main class="mgr-app">
+  <aside class="mgr-sidebar">
+    <small>КАБІНЕТ МЕНЕДЖЕРА</small>
+    <a class="active" href="manager.html">Усі заявки</a>
+    <a href="manager.html?status=New">Нові</a>
+    <a href="manager.html?status=UnderReview">На розгляді</a>
+    <a href="manager.html?status=Confirmed">Підтверджені</a>
+    <a href="manager.html?status=Rejected">Відхилені</a>
+  </aside>
+  <section class="mgr-main">
+    <div id="list-view">
+      <div class="mgr-title"><div><h1>Усі заявки</h1><p>Приватні покази та корпоративні запити</p></div></div>
+      <div id="stats" class="mgr-stats"></div>
+      <section class="mgr-table-card">
+        <div class="mgr-filters">
+          <input id="search" placeholder="Ім’я, email, телефон або № заявки" aria-label="Пошук заявок">
+          <select id="status"><option value="">Усі статуси</option><option value="New">Нова</option><option value="UnderReview">На розгляді</option><option value="Confirmed">Підтверджена</option><option value="Rejected">Відхилена</option></select>
+          <label>Від<input id="from" type="date" aria-label="Дата від"></label>
+          <label>До<input id="to" type="date" aria-label="Дата до"></label>
+          <button class="btn" id="filter">Знайти</button>
+        </div>
+        <div class="mgr-table-wrap"><table class="mgr-table"><thead><tr><th>№ заявки</th><th>Клієнт</th><th>Формат / локація</th><th>Дата показу</th><th>Гостей</th><th>Статус</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+        <div class="mgr-pager"><button class="btn line" id="prev">Назад</button><span id="page"></span><button class="btn line" id="next">Далі</button></div>
+      </section>
+    </div>
+    <div id="detail-view" hidden>
+      <a class="mgr-back" href="manager.html">← До всіх заявок</a>
+      <section class="mgr-detail" id="detail"><p class="msg">Завантаження заявки…</p></section>
+    </div>
+  </section>
 </main>
 <div id="footer"></div>
 <dialog id="decision-dialog">
@@ -59,17 +64,24 @@
 header("manager"); footer();
 const $ = id => document.getElementById(id);
 const statuses = ["New", "UnderReview", "Confirmed", "Rejected"];
-let currentPage = 1, totalPages = 1, selectedId = null;
+const query = new URLSearchParams(location.search);
+const requestId = Number(query.get("id")) || null;
+const initialStatus = statuses.includes(query.get("status")) ? query.get("status") : "";
+let currentPage = 1, totalPages = 1, selectedId = requestId;
 if (!USER) location.replace("login.html");
 else if (!["Manager", "Admin"].includes(USER.role)) location.replace("403.html");
 
+$("status").value = initialStatus;
+document.querySelectorAll(".mgr-sidebar a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === (initialStatus ? `manager.html?status=${initialStatus}` : "manager.html")));
+if (requestId) { $("list-view").hidden = true; $("detail-view").hidden = false; }
+
 async function loadStats() {
-  const counts = await Promise.all(["", ...statuses].map(s => api("/admin/requests?page=1&pageSize=1" + (s ? "&status=" + s : ""))));
-  $("stats").innerHTML = [uiResources.text("auto.dc3474c379"), uiResources.text("auto.d293190bfd"), uiResources.text("auto.c957815bfd"), uiResources.text("auto.eee671389d"), uiResources.text("auto.60eb83accd")]
-    .map((label, i) => `<div class="mgr-stat"><b>${counts[i].total}</b><br>${label}</div>`).join("");
+  const counts = await Promise.all(statuses.map(s => api("/admin/requests?page=1&pageSize=1&status=" + s)));
+  const labels = [uiResources.text("auto.d293190bfd"), uiResources.text("auto.c957815bfd"), uiResources.text("auto.eee671389d"), uiResources.text("auto.60eb83accd")];
+  $("stats").innerHTML = counts.map((x, i) => `<div class="mgr-stat"><span>${labels[i]}</span><b>${x.total}</b></div>`).join("");
 }
 async function loadList() {
-  const params = new URLSearchParams({ page: currentPage, pageSize: 20 });
+  const params = new URLSearchParams({ page: currentPage, pageSize: 7 });
   if ($("search").value.trim()) params.set("search", $("search").value.trim());
   if ($("status").value) params.set("status", $("status").value);
   if ($("from").value) params.set("from", new Date($("from").value).toISOString());
@@ -78,22 +90,32 @@ async function loadList() {
   totalPages = Math.max(1, data.totalPages);
   $("page").textContent = `${uiResources.text("auto.16e5511501")}${data.page}${uiResources.text("auto.dde709c469")}${totalPages} · ${data.total}${uiResources.text("auto.a7b7ba4108")}`;
   $("prev").disabled = currentPage <= 1; $("next").disabled = currentPage >= totalPages;
-  $("list").innerHTML = data.items.length ? data.items.map(r => `<article class="mgr-item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}">
-    <b>${esc(r.number)} · ${esc(r.contactName)}</b><p>${esc(r.location)} · ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p>
-    <p>${esc(r.status)} · ${r.guestsCount}${uiResources.text("auto.3b9c13bcc4")}${esc(r.contactPhone)}</p></article>`).join("") : uiResources.text("auto.c917d7932d");
-  document.querySelectorAll(".mgr-item").forEach(el => el.onclick = () => showDetail(Number(el.dataset.id)));
+  const statusLabels = { New: "Нова", UnderReview: "На розгляді", Confirmed: "Підтверджена", Rejected: "Відхилена" };
+  $("list").innerHTML = data.items.length ? data.items.map(r => `<tr class="mgr-row" data-id="${r.id}" tabindex="0">
+    <td><b>${esc(r.number)}</b></td><td>${esc(r.contactName)}<small>${esc(r.contactEmail)}</small></td>
+    <td>${esc(r.locationType)}<small>${esc(r.location)}</small></td><td>${esc(fmtDateFull(r.desiredDate))}<small>${esc(fmtTime(r.desiredDate))}</small></td>
+    <td>${r.guestsCount}</td><td><span class="mgr-status ${r.status.toLowerCase()}">${statusLabels[r.status] || esc(r.status)}</span></td>
+    <td><a class="mgr-open" href="manager.html?id=${r.id}">Переглянути&nbsp; ›</a></td></tr>`).join("") : `<tr><td colspan="7"><div class="mgr-empty"><b>Заявок не знайдено</b><span>Спробуйте змінити фільтри або перевірте пізніше.</span></div></td></tr>`;
+  document.querySelectorAll(".mgr-row").forEach(el => {
+    const open = () => { location.href = `manager.html?id=${el.dataset.id}`; };
+    el.onclick = e => { if (!e.target.closest("a")) open(); };
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+  });
 }
 async function showDetail(id) {
   selectedId = id;
   const r = await api("/admin/requests/" + id);
-  $("detail").innerHTML = `<h2>${esc(r.number)} · ${esc(r.contactName)}</h2>
-    <p><b>${uiResources.text("auto.86c896e91d")}</b> ${esc(r.status)}</p><p><b>${uiResources.text("auto.a7ffde44a0")}</b> ${esc(r.contactEmail)} · ${esc(r.contactPhone)}</p>
-    <p><b>${uiResources.text("auto.87d23c3e52")}</b> ${esc(r.eventType)} · ${r.guestsCount}${uiResources.text("auto.ccafd96726")}</p><p><b>${uiResources.text("auto.3df5123d3f")}</b> ${esc(r.location)} (${esc(r.locationType)})</p>
-    <p><b>${uiResources.text("auto.20c1936fe2")}</b> ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p><p><b>${uiResources.text("auto.a5e3b787f6")}</b> ${esc(r.movieTitle || "—")}</p>
-    <p><b>${uiResources.text("auto.fd8dc501a2")}</b> ${esc(r.comment || "—")}</p><p><b>${uiResources.text("auto.18d5fab47b")}</b> ${price(r.estimatedPrice)}</p>
-    <div id="equipment" class="mgr-actions">${uiResources.text("auto.0786343742")}</div>
-    ${["New", "UnderReview"].includes(r.status) ? uiResources.text("auto.c07531d269") + `<button class="btn line" id="propose-time">Запропонувати інший час</button>` : ""}
-    <div class="mgr-history"><h3>${uiResources.text("auto.1afc22f25e")}</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || uiResources.text("auto.7b9bf056dc"))} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.changedByUserId ? `<br>Користувач #${h.changedByUserId}` : ""}${h.reason ? `<br>${uiResources.text("auto.beeb14fbab")}${esc(h.reason)}` : ""}</p>`).join("") : uiResources.text("auto.3af2e8de8b")}</div>`;
+  const statusLabels = { New: "Нова", UnderReview: "На розгляді", Confirmed: "Підтверджена", Rejected: "Відхилена" };
+  $("detail").innerHTML = `<div class="detail-head"><div><h1>${esc(r.number)}</h1><span class="mgr-status ${r.status.toLowerCase()}">${statusLabels[r.status] || esc(r.status)}</span></div><small>Створено ${esc(fmtDateFull(r.createdAt))}, ${esc(fmtTime(r.createdAt))}</small></div>
+    <div class="mgr-detail-grid"><div class="mgr-detail-primary">
+      <section class="mgr-card"><h2>Дані клієнта</h2><dl class="mgr-kv"><div><dt>Ім’я / організація</dt><dd>${esc(r.contactName)}</dd></div><div><dt>Телефон</dt><dd>${esc(r.contactPhone)}</dd></div><div><dt>Email</dt><dd>${esc(r.contactEmail)}</dd></div><div><dt>Тип події</dt><dd>${esc(r.eventType)}</dd></div></dl><div class="mgr-contact"><a class="btn line" href="tel:${esc(r.contactPhone)}">Зателефонувати</a><a class="btn line" href="mailto:${esc(r.contactEmail)}">Написати email</a></div></section>
+      <section class="mgr-card"><h2>Деталі показу</h2><dl class="mgr-kv"><div><dt>Дата й час</dt><dd>${esc(fmtDateFull(r.desiredDate))}, ${esc(fmtTime(r.desiredDate))}</dd></div><div><dt>Кількість гостей</dt><dd>${r.guestsCount}</dd></div><div><dt>Фільм</dt><dd>${esc(r.movieTitle || "—")}</dd></div><div><dt>Формат локації</dt><dd>${esc(r.locationType)}</dd></div><div class="wide"><dt>Адреса / локація</dt><dd>${esc(r.location)}</dd></div><div class="wide"><dt>Коментар клієнта</dt><dd>${esc(r.comment || "—")}</dd></div><div><dt>Орієнтовна вартість</dt><dd>${price(r.estimatedPrice)}</dd></div><div><dt>Комплект обладнання</dt><dd>${r.equipmentKitNumber ? `№ ${r.equipmentKitNumber}` : "Не призначено"}</dd></div></dl></section>
+      <section class="mgr-card mgr-history"><h2>${uiResources.text("auto.1afc22f25e")}</h2>${r.history.length ? `<ul>${r.history.map(h => `<li><small>${esc(fmtDateFull(h.changedAt))}, ${esc(fmtTime(h.changedAt))}</small><b>${esc(h.previousStatus || "Створено")} → ${esc(h.status)}</b>${h.reason ? `<span>${uiResources.text("auto.beeb14fbab")}${esc(h.reason)}</span>` : ""}</li>`).join("")}</ul>` : uiResources.text("auto.3af2e8de8b")}</section>
+    </div><div class="mgr-detail-side">
+      <section class="mgr-card"><h2>Керування заявкою</h2><div id="equipment">${uiResources.text("auto.0786343742")}</div>
+        ${["New", "UnderReview"].includes(r.status) ? `<div class="mgr-actions"><button class="btn" id="confirm">Підтвердити</button><button class="btn line" id="reject">Відхилити</button></div><button class="btn line full" id="propose-time">Запропонувати інший час</button>` : ""}</section>
+      <section class="mgr-card"><h2>Рішення</h2><p class="hint">Кожне рішення змінює статус і надсилає клієнту повідомлення.</p><div class="mgr-state">${statusLabels[r.status] || esc(r.status)}</div></section>
+    </div></div>`;
   if ($("confirm")) $("confirm").onclick = () => openDecision("confirm");
   if ($("reject")) $("reject").onclick = () => openDecision("reject");
   if ($("propose-time")) $("propose-time").onclick = openTimeProposal;
@@ -108,7 +130,6 @@ async function showDetail(id) {
       await showDetail(id);
     } catch (e) { toast(e.message); }
   };
-  await loadList();
 }
 function openTimeProposal() {
   $("proposal-title").textContent = "Запропонувати інший час показу";
@@ -155,7 +176,10 @@ $("decision-cancel").onclick = () => $("decision-dialog").close();
 $("filter").onclick = () => { currentPage = 1; loadList().catch(e => toast(e.message)); };
 $("prev").onclick = () => { currentPage--; loadList().catch(e => toast(e.message)); };
 $("next").onclick = () => { currentPage++; loadList().catch(e => toast(e.message)); };
-if (USER && ["Manager", "Admin"].includes(USER.role)) Promise.all([loadStats(), loadList()]).catch(e => { $("list").innerHTML = `<p class="mgr-error">${esc(e.message)}</p>`; });
+if (USER && ["Manager", "Admin"].includes(USER.role)) {
+  if (requestId) showDetail(requestId).catch(e => { $("detail").innerHTML = `<p class="msg err">${esc(e.message)}</p>`; });
+  else Promise.all([loadStats(), loadList()]).catch(e => { $("list").innerHTML = `<tr><td colspan="7"><div class="mgr-empty mgr-error">${esc(e.message)}</div></td></tr>`; });
+}
 </script>
 </body>
 </html>
