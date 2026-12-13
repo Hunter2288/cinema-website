@@ -32,6 +32,29 @@ const EVENTS = [uiResources.text("auto.56464ac583"), uiResources.text("auto.433f
 const TIMES = Array.from({ length: 14 }, (_, i) => String(i + 10).padStart(2, "0") + ":00");
 const RST = { New: [uiResources.text("auto.2570e3ef66"), "pending"], UnderReview: [uiResources.text("auto.7800b76f3f"), "pending"], Confirmed: [uiResources.text("auto.af6ce9be25"), ""], Rejected: [uiResources.text("auto.0285c9b413"), "cancelled"] };
 
+function readSavedRequests() {
+  let empty = [];
+  for (const storeName of ["localStorage", "sessionStorage"]) {
+    try {
+      const value = JSON.parse(window[storeName].getItem("privateRequests") || "[]");
+      if (Array.isArray(value)) {
+        if (value.length) return value;
+        empty = value;
+      }
+    } catch { /* Browser storage can be disabled; the form must still submit. */ }
+  }
+  return empty;
+}
+
+function rememberRequest(request) {
+  const requests = [request, ...readSavedRequests().filter(saved => saved.id !== request.id)];
+  const value = JSON.stringify(requests);
+  for (const storeName of ["localStorage", "sessionStorage"]) {
+    try { window[storeName].setItem("privateRequests", value); return; }
+    catch { /* Keep the API response as the source of truth if storage is unavailable. */ }
+  }
+}
+
 const st = { movieId: null, movieTitle: "", loc: "", guests: "", event: EVENTS[0], time: "18:00" };
 let movies = [];
 const estimate = (loc, g) => (loc === "cinema" ? 4500 : loc === "restaurant" ? 6000 : 7500) + Math.max(0, (Number(g) || 0) - 20) * 50;
@@ -162,21 +185,23 @@ async function send() {
       movieId: st.movieId, userId: USER_ID, locationType: st.loc, address: $("addr").value.trim(),
       guests: Number(st.guests), eventType: st.event, name, phone, email,
       desiredDate: `${date}T${st.time}:00`, comment: $("comment").value.trim() }) });
-    const savedRequests = JSON.parse(localStorage.getItem("privateRequests") || "[]");
-    const updatedRequests = JSON.stringify([
-      { id: r.id, number: r.number, statusToken: r.statusToken },
-      ...savedRequests.filter(request => request.id !== r.id)
-    ]);
-    try { localStorage.setItem("privateRequests", updatedRequests); }
-    catch { sessionStorage.setItem("privateRequests", updatedRequests); }
-    location.href = "private.html?done=" + r.id;
-  } catch (err) { toast(err.detail || uiResources.text("auto.48c42af933")); $("send").disabled = false; }
+    rememberRequest({ id: r.id, number: r.number, statusToken: r.statusToken });
+    const token = r.statusToken ? `#statusToken=${encodeURIComponent(r.statusToken)}` : "";
+    location.href = `private.html?done=${r.id}${token}`;
+  } catch (err) {
+    const detail = String(err.detail || "").trim();
+    const message = detail || (err instanceof TypeError
+      ? "Не вдалося з’єднатися з сервером. Перевірте інтернет і спробуйте ще раз."
+      : err.message || uiResources.text("auto.48c42af933"));
+    toast(message);
+    $("send").disabled = false;
+  }
 }
 
 async function showDone() {
-  const savedRequests = JSON.parse(localStorage.getItem("privateRequests") || sessionStorage.getItem("privateRequests") || "[]");
+  const savedRequests = readSavedRequests();
   const savedRequest = savedRequests.find(request => request.id === doneId);
-  const token = savedRequest?.statusToken;
+  const token = savedRequest?.statusToken || new URLSearchParams(location.hash.slice(1)).get("statusToken");
   const r = await api(`/corporaterequests/${doneId}${token ? `?statusToken=${encodeURIComponent(token)}` : ""}`);
   const [t, c] = RST[r.status] || [r.status, ""];
   const d = new Date(r.desiredDate);
