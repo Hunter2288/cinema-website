@@ -3,27 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Мої заявки — Показ тіней</title>
+  <title>__UIR_e35148dd6d__</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
 <main class="wrap" style="padding-block:40px;max-width:900px">
-  <div class="shead"><div><h1>Мої заявки</h1><p class="subh">Перевірте стан заявок на приватний кінопоказ</p></div><a class="btn" href="private.html">Нова заявка</a></div>
-  <div id="requests" aria-live="polite"><p class="msg">Завантаження…</p></div>
+  <div class="shead"><div><h1>__UIR_a79f39ae18__</h1><p class="subh">__UIR_504a4e3327__</p></div><a class="btn" href="private.html">__UIR_d05d2b62ae__</a></div>
+  <div id="requests" aria-live="polite"><p class="msg">__UIR_cdf34a55ca__</p></div>
 </main>
 <div id="footer"></div>
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script>
 header("private"); footer();
 
 const root = document.getElementById("requests");
 const statuses = {
-  New: "Очікує відповіді",
-  UnderReview: "Розглядається",
-  Confirmed: "Підтверджено",
-  Rejected: "Відхилено"
+  New: uiResources.text("auto.2570e3ef66"),
+  UnderReview: uiResources.text("auto.7800b76f3f"),
+  Confirmed: uiResources.text("auto.af6ce9be25"),
+  Rejected: uiResources.text("auto.0285c9b413")
 };
 const savedRequests = () => {
   try { return JSON.parse(localStorage.getItem("privateRequests") || sessionStorage.getItem("privateRequests") || "[]"); }
@@ -37,7 +39,7 @@ async function loadRequests() {
   } else {
     const saved = savedRequests();
     if (!saved.length) {
-      root.innerHTML = `<p class="msg">Заявок поки немає. Надішліть заявку, щоб стежити за її статусом на цьому пристрої.</p>`;
+      root.innerHTML = `<p class="msg">${uiResources.text("auto.451d7ae358")}</p>`;
       return;
     }
     const results = await Promise.allSettled(saved.map(item =>
@@ -47,12 +49,12 @@ async function loadRequests() {
 
   root.innerHTML = requests.length ? requests.map(request => `
     <article class="card" style="margin:12px 0">
-      <div class="shead"><div><h2>Заявка №${esc(request.number)}</h2>
-        <p class="subh">${esc(fmtDateFull(request.desiredDate))} · ${esc(request.location)} · ${request.guestsCount} гостей</p>
+      <div class="shead"><div><h2>${uiResources.text("auto.07eed367bd")}${esc(request.number)}</h2>
+        <p class="subh">${esc(fmtDateFull(request.desiredDate))} · ${esc(request.location)} · ${request.guestsCount}${uiResources.text("auto.ccafd96726")}</p>
       </div><span class="stbadge">${esc(statuses[request.status] || request.status)}</span></div>
       ${request.status === "Rejected" && request.history?.find(item => item.status === "Rejected")?.reason
         ? `<p>${esc(request.history.find(item => item.status === "Rejected").reason)}</p>` : ""}
-    </article>`).join("") : `<p class="msg">Заявок поки немає.</p>`;
+    </article>`).join("") : `<p class="msg">${uiResources.text("auto.9b9c1ba1bf")}</p>`;
 }
 
 loadRequests().catch(error => showError(root, error));

@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Оплата — Показ тіней</title>
+  <title>__UIR_8967c6c6b9__</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
-<main class="wrap" id="content"><p class="msg">Завантаження…</p></main>
+<main class="wrap" id="content"><p class="msg">__UIR_cdf34a55ca__</p></main>
 <div id="footer"></div>
 
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script src="payment-rules.js"></script>
 <script>
@@ -34,12 +36,12 @@ const luhn = s => { let sum = 0, alt = false; for (let i = s.length - 1; i >= 0;
 (async () => {
   try { order = await api("/orders/" + encodeURIComponent(num || "") + "?email=" + encodeURIComponent(accessEmail)); }
   catch (e) {
-    box.innerHTML = `<p class="msg err">Замовлення не знайдено. <a href="catalog.html" style="text-decoration:underline">До каталогу</a></p>`;
+    box.innerHTML = `<p class="msg err">${uiResources.text("auto.2cdf3a3cad")}<a href="catalog.html" style="text-decoration:underline">${uiResources.text("auto.416eebba72")}</a></p>`;
     return;
   }
   if (order.status === "Paid" || order.status === "OnSite") { location.replace("ticket.html?order=" + encodeURIComponent(num)); return; }
   if (order.status === "Cancelled") {
-    box.innerHTML = `<p class="msg err">Час утримання місць минув. <a href="booking.html?session=${order.session.id}" style="text-decoration:underline">Обрати місця знову</a></p>`;
+    box.innerHTML = `<p class="msg err">${uiResources.text("auto.1bd1bbd0ee")}<a href="booking.html?session=${order.session.id}" style="text-decoration:underline">${uiResources.text("auto.f60366f582")}</a></p>`;
     return;
   }
   draw();
@@ -52,29 +54,29 @@ function draw() {
     ${stepper(3)}
     <div class="pay">
       <div>
-        <h1>Оплата замовлення</h1>
+        <h1>${uiResources.text("auto.f4bb09c224")}</h1>
         <div class="card">
-          <h3>Спосіб оплати</h3>
-          <label class="radio"><input type="radio" name="pm" value="card" checked> Банківська картка</label>
+          <h3>${uiResources.text("auto.0e08ea4965")}</h3>
+          <label class="radio"><input type="radio" name="pm" value="card" checked>${uiResources.text("auto.918a042cf3")}</label>
           <div class="paybox" id="cardbox">
-            <label class="f"><span>Номер картки</span><input id="cnum" inputmode="numeric" placeholder="0000 0000 0000 0000" autocomplete="cc-number"></label>
-            <label class="f"><span>Термін дії</span><input id="cexp" inputmode="numeric" placeholder="MM / РР" autocomplete="cc-exp"></label>
+            <label class="f"><span>${uiResources.text("auto.e3aed31a25")}</span><input id="cnum" inputmode="numeric" placeholder="0000 0000 0000 0000" autocomplete="cc-number"></label>
+            <label class="f"><span>${uiResources.text("auto.7fa67b311b")}</span><input id="cexp" inputmode="numeric" placeholder="${uiResources.attribute("auto.398a31ae70")}" autocomplete="cc-exp"></label>
             <label class="f"><span>CVV</span><input id="ccvv" type="password" inputmode="numeric" placeholder="•••" autocomplete="cc-csc"></label>
-            <label class="f wide"><span>Ім'я власника</span><input id="cname" placeholder="IVAN PETRENKO" autocomplete="cc-name"></label>
+            <label class="f wide"><span>${uiResources.text("auto.ca3d84fb42")}</span><input id="cname" placeholder="IVAN PETRENKO" autocomplete="cc-name"></label>
           </div>
           <label class="radio"><input type="radio" name="pm" value="wallet"> Apple Pay / Google Pay</label>
-          <label class="radio"><input type="radio" name="pm" value="onsite"> Оплата на місці (при вході)</label>
+          <label class="radio"><input type="radio" name="pm" value="onsite">${uiResources.text("auto.8020af9bcc")}</label>
 
-          <label class="f" style="margin-top:22px"><span>Електронна пошта для надсилання квитка</span>
+          <label class="f" style="margin-top:22px"><span>${uiResources.text("auto.af8f161ce7")}</span>
             <input id="pemail" type="email" value="${esc(order.email || "")}" autocomplete="email"></label>
-          <label class="check" style="margin-top:20px"><input type="checkbox" id="agree-terms"> Погоджуюсь з умовами оферти</label>
-          <label class="check" style="margin-top:10px"><input type="checkbox" id="agree-data"> Погоджуюсь на обробку персональних даних</label>
-          <p class="loc" style="margin-top:14px;font-size:.8rem">Це навчальна версія: оплата імітується, дані картки нікуди не надсилаються й не зберігаються.</p>
+          <label class="check" style="margin-top:20px"><input type="checkbox" id="agree-terms">${uiResources.text("auto.9e811f769e")}</label>
+          <label class="check" style="margin-top:10px"><input type="checkbox" id="agree-data">${uiResources.text("auto.c37b9f16e6")}</label>
+          <p class="loc" style="margin-top:14px;font-size:.8rem">${uiResources.text("auto.40fddb0728")}</p>
         </div>
       </div>
 
       <aside class="card">
-        <h3>Ваше замовлення</h3>
+        <h3>${uiResources.text("auto.ee67a2d5d8")}</h3>
         <div class="order-mv">
           <div class="im">${m.posterUrl ? `<img src="${esc(m.posterUrl)}" alt="">` : ""}</div>
           <div>
@@ -85,10 +87,10 @@ function draw() {
         </div>
         <div class="rows" id="rows"></div>
         <div class="promo-row">
-          <input id="promo" placeholder="Промокод" aria-label="Промокод">
-          <button class="btn dark" id="apply">Застосувати</button>
+          <input id="promo" placeholder="${uiResources.attribute("auto.99dbbca32d")}" aria-label="${uiResources.attribute("auto.99dbbca32d")}">
+          <button class="btn dark" id="apply">${uiResources.text("auto.4b510c79ca")}</button>
         </div>
-        <div class="due"><span>До сплати</span><b id="due"></b></div>
+        <div class="due"><span>${uiResources.text("auto.2508f9ea88")}</span><b id="due"></b></div>
         <div class="hold" id="hold"></div>
         <button class="btn block-btn" id="pay"></button>
       </aside>
@@ -111,9 +113,9 @@ function draw() {
   $("apply").onclick = async () => {
     try {
       order = await api(`/orders/${encodeURIComponent(num)}/promo`, { method: "POST", body: JSON.stringify({ code: $("promo").value, email: accessEmail || order.email }) });
-      toast("Промокод застосовано");
+      toast(uiResources.text("auto.8a3bfc8aa9"));
       sumUp();
-    } catch (err) { toast(err.detail || "Не вдалося застосувати промокод"); }
+    } catch (err) { toast(err.detail || uiResources.text("auto.8b228e4666")); }
   };
 
   $("pay").onclick = pay;
@@ -123,12 +125,12 @@ function draw() {
 function sumUp() {
   const n = order.seats.length;
   $("rows").innerHTML = `
-    <div><span>Місця</span><b>${esc(seatsText(order.seats.map(x => x.code)))}</b></div>
-    <div><span>Квиток × ${n}</span><b>${price(order.subtotal)}</b></div>
-    ${order.discount > 0 ? `<div><span>Знижка</span><b>−${price(order.discount)}</b></div>` : ""}
-    <div><span>Сервісний збір</span><b>${price(order.fee)}</b></div>`;
+    <div><span>${uiResources.text("auto.40e92006ca")}</span><b>${esc(seatsText(order.seats.map(x => x.code)))}</b></div>
+    <div><span>${uiResources.text("auto.027467721f")}${n}</span><b>${price(order.subtotal)}</b></div>
+    ${order.discount > 0 ? `<div><span>${uiResources.text("auto.cf15021615")}</span><b>−${price(order.discount)}</b></div>` : ""}
+    <div><span>${uiResources.text("auto.c6ec982b18")}</span><b>${price(order.fee)}</b></div>`;
   $("due").textContent = price(order.total);
-  $("pay").textContent = method === "onsite" ? "Підтвердити бронювання" : `Сплатити ${price(order.total)}`;
+  $("pay").textContent = method === "onsite" ? uiResources.text("auto.aca4c852f6") : `${uiResources.text("auto.0bb3cfb34b")}${price(order.total)}`;
   updatePayAvailability();
 }
 
@@ -147,11 +149,11 @@ function startTimer() {
     const left = Math.floor((new Date(order.expiresAt) - Date.now()) / 1000);
     if (left <= 0) {
       clearInterval(timer);
-      toast("Час утримання місць минув");
+      toast(uiResources.text("auto.668b063626"));
       setTimeout(() => location.href = "booking.html?session=" + order.session.id, 1500);
       return;
     }
-    $("hold").textContent = "Місця утримано " + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+    $("hold").textContent = uiResources.text("auto.9d0b8b2091") + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
   };
   tick();
   timer = setInterval(tick, 1000);
@@ -159,23 +161,23 @@ function startTimer() {
 
 function cardOk() {
   const num16 = $("cnum").value.replace(/\s/g, "");
-  if (num16.length !== 16 || !luhn(num16)) { toast("Перевірте номер картки"); $("cnum").focus(); return false; }
+  if (num16.length !== 16 || !luhn(num16)) { toast(uiResources.text("auto.fd0b1fb9f5")); $("cnum").focus(); return false; }
   const [mm, yy] = $("cexp").value.split("/").map(s => parseInt(s.trim(), 10));
   const end = new Date(2000 + yy, mm, 0, 23, 59);
-  if (!mm || mm < 1 || mm > 12 || !yy || end < new Date()) { toast("Перевірте термін дії картки"); $("cexp").focus(); return false; }
-  if ($("ccvv").value.length !== 3) { toast("Введіть CVV (3 цифри)"); $("ccvv").focus(); return false; }
-  if ($("cname").value.trim().length < 3) { toast("Введіть ім'я власника картки"); $("cname").focus(); return false; }
+  if (!mm || mm < 1 || mm > 12 || !yy || end < new Date()) { toast(uiResources.text("auto.0ddf52dc1d")); $("cexp").focus(); return false; }
+  if ($("ccvv").value.length !== 3) { toast(uiResources.text("auto.b34f5ed723")); $("ccvv").focus(); return false; }
+  if ($("cname").value.trim().length < 3) { toast(uiResources.text("auto.b074b35fd8")); $("cname").focus(); return false; }
   return true;
 }
 
 async function pay() {
   const email = $("pemail").value.trim();
-  if (!$("agree-terms").checked || !$("agree-data").checked) { toast("Підтвердьте згоду з умовами та обробкою даних"); return; }
-  if (!emailOk(email)) { toast("Введіть коректний email"); $("pemail").focus(); return; }
+  if (!$("agree-terms").checked || !$("agree-data").checked) { toast(uiResources.text("auto.202b0f1047")); return; }
+  if (!emailOk(email)) { toast(uiResources.text("auto.d4e04ba2ac")); $("pemail").focus(); return; }
   if (method === "card" && !cardOk()) return;
 
   $("pay").disabled = true;
-  $("pay").textContent = "Обробка…";
+  $("pay").textContent = uiResources.text("auto.735ff8953c");
   try {
     await new Promise(r => setTimeout(r, method === "card" ? 900 : 300));   // імітація банку
     await api(`/orders/${encodeURIComponent(num)}/pay`, { method: "POST", body: JSON.stringify({ method, email, accessEmail: accessEmail || order.email }) });
@@ -186,7 +188,7 @@ async function pay() {
     clearInterval(timer);
     location.href = "ticket.html?order=" + encodeURIComponent(num);
   } catch (err) {
-    toast(err.detail || "Оплата не вдалася");
+    toast(err.detail || uiResources.text("auto.dd22dd287a"));
     $("pay").disabled = false;
     sumUp();
   }

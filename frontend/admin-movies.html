@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Каталог фільмів — адмін-панель</title>
+  <title>__UIR_2cda03aaf1__</title>
   <link rel="stylesheet" href="main.css">
   <link rel="stylesheet" href="admin.css">
 </head>
@@ -11,81 +11,83 @@
   <div id="header"></div>
   <div class="admin-layout">
     <aside class="admin-sidebar">
-      <p class="admin-sidebar-label">АДМІН-ПАНЕЛЬ</p>
-      <a class="active" href="admin-movies.html">Каталог фільмів</a>
-      <a href="admin-sessions.html">Календар сеансів</a>
-      <a href="admin-orders.html">Замовлення</a>
-      <a href="admin-orders.html#order-stats">Статистика</a>
-      <a href="admin-access.html">Доступи та ролі</a>
+      <p class="admin-sidebar-label">__UIR_4da2976560__</p>
+      <a class="active" href="admin-movies.html">__UIR_c807de32b9__</a>
+      <a href="admin-sessions.html">__UIR_5dbe6bd3b3__</a>
+      <a href="admin-orders.html">__UIR_012953817b__</a>
+      <a href="admin-orders.html#order-stats">__UIR_fe024288d9__</a>
+      <a href="admin-access.html">__UIR_4f9f9d3cbb__</a>
     </aside>
     <main class="admin-content">
       <div class="admin-title-row">
-        <div><h1>Каталог фільмів</h1><p>Додавання, редагування та видалення фільмів</p></div>
-        <button class="admin-primary" id="add-movie">+ Додати фільм</button>
+        <div><h1>__UIR_c807de32b9__</h1><p>__UIR_751b7cf580__</p></div>
+        <button class="admin-primary" id="add-movie">__UIR_567c7b3fda__</button>
       </div>
-      <div class="admin-tabs"><button class="selected" type="button">Список</button><a href="admin-sessions.html">Календар сеансів</a></div>
+      <div class="admin-tabs"><button class="selected" type="button">__UIR_93fd1e0f9f__</button><a href="admin-sessions.html">__UIR_5dbe6bd3b3__</a></div>
       <div class="admin-filters">
-        <input id="search" type="search" placeholder="Пошук за назвою" aria-label="Пошук за назвою">
-        <select id="genre" aria-label="Фільтр жанру"><option value="">Усі жанри</option></select>
-        <select id="status" aria-label="Фільтр статусу">
-          <option value="">Усі статуси</option><option value="Published">Опубліковано</option>
-          <option value="Draft">Чернетка</option><option value="Archived">Архів</option>
+        <input id="search" type="search" placeholder="__UIR_5bf76fc675__" aria-label="__UIR_5bf76fc675__">
+        <select id="genre" aria-label="__UIR_610550aaf8__"><option value="">__UIR_ccfe1e64b9__</option></select>
+        <select id="status" aria-label="__UIR_b56e617920__">
+          <option value="">__UIR_02b9c00d36__</option><option value="Published">__UIR_caaebdb064__</option>
+          <option value="Draft">__UIR_7ad8eb2b54__</option><option value="Archived">__UIR_e549f35f53__</option>
         </select>
       </div>
       <div class="admin-table-wrap">
         <table class="admin-table">
           <thead><tr>
-            <th class="check-col"><input id="select-page" type="checkbox" aria-label="Вибрати всі на сторінці"></th>
-            <th colspan="2">ПОСТЕР</th><th>НАЗВА</th><th>ЖАНР</th><th>РІК</th><th>ТРИВАЛ.</th><th>СТАТУС</th><th>СЕАНСІВ</th><th>ДІЇ</th>
+            <th class="check-col"><input id="select-page" type="checkbox" aria-label="__UIR_6316bf4414__"></th>
+            <th colspan="2">__UIR_2289722169__</th><th>__UIR_e964319b12__</th><th>__UIR_8c2fd3836a__</th><th>__UIR_17501d433a__</th><th>__UIR_72a560623d__</th><th>__UIR_e5cfeef2a7__</th><th>__UIR_66e21461e3__</th><th>__UIR_bd5aff8373__</th>
           </tr></thead>
-          <tbody id="movie-rows"><tr><td colspan="10" class="admin-loading">Завантаження…</td></tr></tbody>
+          <tbody id="movie-rows"><tr><td colspan="10" class="admin-loading">__UIR_cdf34a55ca__</td></tr></tbody>
         </table>
       </div>
-      <div class="admin-pager"><span id="result-count"></span><div><button id="page-prev" aria-label="Попередня сторінка">‹</button><span id="page-numbers"></span><button id="page-next" aria-label="Наступна сторінка">›</button></div></div>
+      <div class="admin-pager"><span id="result-count"></span><div><button id="page-prev" aria-label="__UIR_88ae37f885__">‹</button><span id="page-numbers"></span><button id="page-next" aria-label="__UIR_4959a9c3a7__">›</button></div></div>
       <div class="admin-bulk-actions">
-        <button id="bulk-publish">Опублікувати вибрані</button>
-        <button id="bulk-archive">В архів</button>
-        <button class="danger" id="bulk-delete">Видалити вибрані</button>
+        <button id="bulk-publish">__UIR_5e7cece683__</button>
+        <button id="bulk-archive">__UIR_49ee9688af__</button>
+        <button class="danger" id="bulk-delete">__UIR_7fd178dea5__</button>
       </div>
       <p id="admin-message" role="status" aria-live="polite"></p>
     </main>
   </div>
   <dialog class="admin-dialog" id="movie-dialog" aria-labelledby="dialog-title">
     <form id="movie-form">
-      <div class="dialog-heading"><h2 id="dialog-title">Додати фільм</h2><button id="dialog-close" type="button" aria-label="Закрити">×</button></div>
+      <div class="dialog-heading"><h2 id="dialog-title">__UIR_dcfaf9478c__</h2><button id="dialog-close" type="button" aria-label="__UIR_16ed60bd45__">×</button></div>
       <div class="movie-form-grid">
-        <label>Назва<input name="title" required maxlength="200"></label>
-        <label>Жанр<input name="genre" required maxlength="50"></label>
-        <label>Рік<input name="year" type="number" min="1888" max="2200"></label>
-        <label>Тривалість, хв<input name="durationMinutes" type="number" min="1" max="600" required></label>
-        <label>Вікове обмеження<input name="ageRating" placeholder="16+" maxlength="10"></label>
-        <label>Статус<select name="publicationStatus"><option value="Draft">Чернетка</option><option value="Published">Опубліковано</option><option value="Archived">Архів</option></select></label>
-        <label>Постер URL<input name="posterUrl" type="url"></label>
-        <label>Трейлер URL<input name="trailerUrl" type="url"></label>
-        <label>Режисер<input name="director"></label>
-        <label>Країна<input name="country"></label>
-        <label>Мова<input name="language"></label>
-        <label>Формат<input name="format"></label>
-        <label>Рейтинг IMDb<input name="rating" type="number" min="0" max="10" step="0.1"></label>
-        <label>Дата релізу<input name="releaseDate" type="date"></label>
-        <label class="full-width">У ролях<input name="cast"></label>
-        <label class="full-width">Опис<textarea name="description" required rows="4"></textarea></label>
-        <label class="full-width">Кадри (URL через ;)<input name="stills"></label>
-        <label class="full-width">Фон URL<input name="backdropUrl" type="url"></label>
+        <label>__UIR_8d2855b102__<input name="title" required maxlength="200"></label>
+        <label>__UIR_d33df1f8a2__<input name="genre" required maxlength="50"></label>
+        <label>__UIR_0188ef9f32__<input name="year" type="number" min="1888" max="2200"></label>
+        <label>__UIR_dc1948b456__<input name="durationMinutes" type="number" min="1" max="600" required></label>
+        <label>__UIR_4db71013ba__<input name="ageRating" placeholder="16+" maxlength="10"></label>
+        <label>__UIR_225077c6d4__<select name="publicationStatus"><option value="Draft">__UIR_7ad8eb2b54__</option><option value="Published">__UIR_caaebdb064__</option><option value="Archived">__UIR_e549f35f53__</option></select></label>
+        <label>__UIR_1c4d3a08c9__<input name="posterUrl" type="url"></label>
+        <label>__UIR_b78ca79852__<input name="trailerUrl" type="url"></label>
+        <label>__UIR_9b4953566b__<input name="director"></label>
+        <label>__UIR_11062a6b72__<input name="country"></label>
+        <label>__UIR_5c2fbc335f__<input name="language"></label>
+        <label>__UIR_63fdd980cf__<input name="format"></label>
+        <label>__UIR_5fcfd13844__<input name="rating" type="number" min="0" max="10" step="0.1"></label>
+        <label>__UIR_11809c6b83__<input name="releaseDate" type="date"></label>
+        <label class="full-width">__UIR_63793af5d3__<input name="cast"></label>
+        <label class="full-width">__UIR_2302145027__<textarea name="description" required rows="4"></textarea></label>
+        <label class="full-width">__UIR_69815dc881__<input name="stills"></label>
+        <label class="full-width">__UIR_ac4213fe8d__<input name="backdropUrl" type="url"></label>
       </div>
-      <div class="dialog-actions"><button class="admin-secondary" id="dialog-cancel" type="button">Скасувати</button><button class="admin-primary" type="submit">Зберегти</button></div>
+      <div class="dialog-actions"><button class="admin-secondary" id="dialog-cancel" type="button">__UIR_816689e7ff__</button><button class="admin-primary" type="submit">__UIR_b42607446b__</button></div>
     </form>
   </dialog>
   <dialog class="admin-delete-dialog" id="delete-dialog" aria-labelledby="delete-title">
-    <div class="delete-heading"><h2 id="delete-title"></h2><button id="delete-close" type="button" aria-label="Закрити">×</button></div>
-    <p><b>Цю дію неможливо скасувати.</b></p>
+    <div class="delete-heading"><h2 id="delete-title"></h2><button id="delete-close" type="button" aria-label="__UIR_16ed60bd45__">×</button></div>
+    <p><b>__UIR_fd32d6e488__</b></p>
     <p id="delete-session-impact" class="admin-muted"></p>
     <div id="delete-booking-impact" class="delete-impact"></div>
-    <label class="delete-ack"><input type="checkbox" id="delete-acknowledge"> Розумію наслідки</label>
-    <div class="delete-actions"><button class="admin-secondary" id="delete-cancel" type="button">Скасувати</button><button class="admin-primary" id="delete-confirm" type="button" disabled>Видалити назавжди</button><button class="admin-primary" id="delete-archive" type="button" hidden>В архів</button></div>
+    <label class="delete-ack"><input type="checkbox" id="delete-acknowledge"> __UIR_db0b2b20fa__</label>
+    <div class="delete-actions"><button class="admin-secondary" id="delete-cancel" type="button">__UIR_816689e7ff__</button><button class="admin-primary" id="delete-confirm" type="button" disabled>__UIR_a0b6fdcf85__</button><button class="admin-primary" id="delete-archive" type="button" hidden>__UIR_49ee9688af__</button></div>
   </dialog>
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
+<script src="app.js"></script>
   <script src="admin-movies.js"></script>
 </body>
 </html>

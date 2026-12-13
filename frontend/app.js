@@ -31,7 +31,7 @@ async function api(path, options) {
   if (!res.ok) {
     let detail = "";
     try { detail = (await res.text()).slice(0, 200); } catch {}
-    const err = new Error(`Помилка ${res.status}${detail ? ": " + detail : ""}`);
+    const err = new Error(t("common.apiError", { status: res.status, detail: detail ? `: ${detail}` : "" }));
     err.status = res.status; err.detail = detail;
     throw err;
   }
@@ -39,16 +39,17 @@ async function api(path, options) {
 }
 
 // ---------- форматування ----------
+const t = (key, values) => uiResources.text(key, values);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmtTime = d => new Date(d).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
-const fmtDate = d => new Date(d).toLocaleDateString("uk-UA", { day: "numeric", month: "long" });
-const fmtDateFull = d => new Date(d).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" }).replace(/\s?р\.$/, "");
+const fmtTime = d => uiResources.time(d);
+const fmtDate = d => uiResources.date(d);
+const fmtDateFull = d => uiResources.date(d);
 const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
-const price = p => `${Number(p).toFixed(0)} грн`;
+const price = p => uiResources.money(p);
 function durText(min) {
   const h = Math.floor(min / 60), m = min % 60;
-  return (h ? `${h} год` : "") + (h && m ? " " : "") + (m ? `${m} хв` : "");
+  return (h ? uiResources.text("common.duration.hours", { value: h }) : "") + (h && m ? uiResources.text("common.duration.separator") : "") + (m ? uiResources.text("common.duration.minutes", { value: m }) : "");
 }
 const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
 const genresOf = m => (m.genre || "").split(",").map(g => g.trim()).filter(Boolean);
@@ -71,15 +72,15 @@ function posterHtml(m) {
 }
 
 function showError(el, e) {
-  el.innerHTML = `<p class="msg err">Не вдалося завантажити дані. Перевірте, що API запущено (${esc(API)}). ${esc(e.message)}</p>`;
+  el.innerHTML = `<p class="msg err">${esc(t("common.apiUnavailable", { api: API, error: e.message }))}</p>`;
 }
 
 function ticketStatus(s) {
   const v = typeof s === "string" ? s.toLowerCase() : ["pending", "paid", "cancelled"][s];
   return {
-    pending:   { cls: "",          text: "Очікує оплати" },
-    paid:      { cls: "paid",      text: "Оплачено" },
-    cancelled: { cls: "cancelled", text: "Скасовано" },
+    pending:   { cls: "",          text: t("common.status.pending") },
+    paid:      { cls: "paid",      text: t("common.status.paid") },
+    cancelled: { cls: "cancelled", text: t("common.status.cancelled") },
   }[v] || { cls: "", text: String(s) };
 }
 const isCancelled = s => ticketStatus(s).cls === "cancelled";
@@ -99,8 +100,8 @@ function cinemaCard(m) {
       <div class="csub">${m.rating != null ? `<span class="ystar">★</span> ${esc(m.rating)} · ` : ""}${durText(m.durationMinutes)}</div>
       <div class="gtags">${genresOf(m).slice(0, 3).map(g => `<span class="gtag">${esc(g)}</span>`).join("")}</div>
       <div class="cbtns">
-        <a class="btn dark" href="film.html?id=${m.id}">Детальніше</a>
-        <a class="btn" href="booking.html?movie=${m.id}">Квитки</a>
+        <a class="btn dark" href="film.html?id=${m.id}">${t("common.details")}</a>
+        <a class="btn" href="booking.html?movie=${m.id}">${t("common.tickets")}</a>
       </div>
     </div>
   </article>`;
@@ -138,26 +139,26 @@ function wireRail(root) {
 // ---------- шапка і підвал ----------
 function header(active) {
     const right = USER
-    ? `<a class="avatar" href="profile.html" title="Мій профіль">${USER.avatarUrl ? `<img src="${esc(USER.avatarUrl)}" alt="">` : USER.role === "Admin" ? '<img src="images/admin-catalog/f56076a57df250f4.png" alt="">' : esc((USER.name || "?").charAt(0).toUpperCase())}</a>`
-    : `<a class="btn dark" href="login.html">Увійти</a>
-       <a class="btn" href="login.html?tab=register">Реєстрація</a>`;
+    ? `<a class="avatar" href="profile.html" title="${t("nav.myProfile")}">${USER.avatarUrl ? `<img src="${esc(USER.avatarUrl)}" alt="">` : USER.role === "Admin" ? '<img src="images/admin-catalog/f56076a57df250f4.png" alt="">' : esc((USER.name || "?").charAt(0).toUpperCase())}</a>`
+    : `<a class="btn dark" href="login.html">${t("nav.signIn")}</a>
+       <a class="btn" href="login.html?tab=register">${t("nav.register")}</a>`;
   document.getElementById("header").innerHTML = `
     <header class="top"><div class="wrap">
-      <a class="brand" href="index.html"><img src="${active === "admin" ? "images/admin-catalog/08591da4d054958b.png" : "images/logo.png"}" alt="" onerror="this.remove()"><span>Показ тіней</span></a>
+      <a class="brand" href="index.html"><img src="${active === "admin" ? "images/admin-catalog/08591da4d054958b.png" : "images/logo.png"}" alt="" onerror="this.remove()"><span>${t("common.brand")}</span></a>
       <nav class="hnav">
         <div class="dd">
-          <button class="ddbtn" type="button">Фільми <i>▾</i></button>
-          <div class="ddmenu"><a href="catalog.html">Зараз у прокаті</a><a href="index.html#soon">Скоро у прокаті</a></div>
+          <button class="ddbtn" type="button">${t("nav.movies")} <i>▾</i></button>
+          <div class="ddmenu"><a href="catalog.html">${t("nav.nowShowing")}</a><a href="index.html#soon">${t("nav.comingSoon")}</a></div>
         </div>
-        <a href="schedule.html">Розклад сеансів</a>
-        <a href="index.html#soon">Незабаром у кіно</a>
-        ${USER && ["Manager", "Admin"].includes(USER.role) ? '<a href="manager.html">Заявки</a>' : ""}
-        ${USER && USER.role === "Admin" && active !== "admin" ? '<a href="admin-movies.html">Адмін-панель</a>' : ""}
+        <a href="schedule.html">${t("nav.schedule")}</a>
+        <a href="index.html#soon">${t("nav.upcoming")}</a>
+        ${USER && ["Manager", "Admin"].includes(USER.role) ? `<a href="manager.html">${t("nav.requests")}</a>` : ""}
+        ${USER && USER.role === "Admin" && active !== "admin" ? `<a href="admin-movies.html">${t("nav.admin")}</a>` : ""}
       </nav>
       <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='catalog.html?q='+encodeURIComponent(this.q.value.trim())">
-        <input name="q" placeholder="Пошук фільмів" aria-label="Пошук фільмів">
+        <input name="q" placeholder="${t("nav.search")}" aria-label="${t("nav.search")}">
       </form>
-      <a class="hlink" href="private.html">Приватний показ</a>
+      <a class="hlink" href="private.html">${t("nav.privateShow")}</a>
       <div class="hauth">${right}</div>
     </div></header>`;
 }
@@ -179,22 +180,22 @@ function footer() {
   el.innerHTML = `<footer class="big"><div class="wrap">
     <div class="foot4">
       <div>
-        <a class="fbrand" href="index.html"><img src="images/logo.png" alt="" onerror="this.remove()"><span>Показ тіней</span></a>
-        <p>Найкращий кінотеатр у місті з сучасним обладнанням та комфортними залами.</p>
+        <a class="fbrand" href="index.html"><img src="images/logo.png" alt="" onerror="this.remove()"><span>${t("common.brand")}</span></a>
+        <p>${t("footer.description")}</p>
       </div>
-      <div><h4>Контакти</h4><ul>
+      <div><h4>${t("footer.contacts")}</h4><ul>
         <li>${ICONS.phone} +38 (0XX) XXX XX XX</li>
         <li>${ICONS.mail} info@pokaz-tinei.ua</li>
-        <li>${ICONS.pin} м. Чернівці</li></ul></div>
-      <div><h4>Навігація</h4><ul>
-        <li><a href="catalog.html">Зараз у прокаті</a></li>
-        <li><a href="catalog.html">Забронювати квиток</a></li>
-        <li><a href="private.html">Приватний показ</a></li>
-        <li><a href="index.html">Про нас</a></li></ul></div>
-      <div><h4>Соціальні мережі</h4>
+        <li>${ICONS.pin} ${t("footer.location")}</li></ul></div>
+      <div><h4>${t("footer.navigation")}</h4><ul>
+        <li><a href="catalog.html">${t("nav.nowShowing")}</a></li>
+        <li><a href="catalog.html">${t("footer.bookTicket")}</a></li>
+        <li><a href="private.html">${t("nav.privateShow")}</a></li>
+        <li><a href="index.html">${t("footer.about")}</a></li></ul></div>
+      <div><h4>${t("footer.social")}</h4>
         <div class="soc"><span>${ICONS.fb}</span><span>${ICONS.ig}</span><span>${ICONS.tg}</span><span>${ICONS.yt}</span></div></div>
     </div>
-    <div class="copy">© 2025 Показ тіней. Всі права захищені.</div>
+    <div class="copy">${t("footer.copyright")}</div>
   </div></footer>`;
 }
 // ---------- місця, кроки, QR, телефон ----------
@@ -202,7 +203,7 @@ const ROWS_N = 5, SEATS_N = 8, VIP_ROW = 5, FEE_RATE = 0.05;
 const seatCode = (r, s) => `${r}-${s}`;
 const parseSeat = c => { const [r, s] = String(c).split("-").map(Number); return { r, s }; };
 const isVipSeat = c => parseSeat(c).r === VIP_ROW;
-const orderLabel = n => String(n || "").replace(/^PT-/, "ПТ-");
+const orderLabel = n => String(n || "").replace(/^PT-/, t("common.orderPrefix"));
 
 function seatsText(codes) {
   const by = new Map();
@@ -210,11 +211,11 @@ function seatsText(codes) {
     if (!by.has(x.r)) by.set(x.r, []);
     by.get(x.r).push(x.s);
   });
-  return [...by].map(([r, ss]) => `Ряд ${r}, ${ss.length > 1 ? "місця" : "місце"} ${ss.join(", ")}`).join("; ");
+  return [...by].map(([r, ss]) => `${t("common.row", { row: r })}, ${t(ss.length > 1 ? "common.seats" : "common.seat")} ${ss.join(", ")}`).join("; ");
 }
 
 function stepper(n) {
-  const L = ["Вибір місць", "Контакти", "Оплата", "Квиток"];
+  const L = [t("common.steps.seats"), t("common.steps.contact"), t("common.steps.payment"), t("common.steps.ticket")];
   return `<div class="steps">${L.map((t, i) =>
     `${i ? '<span class="step-line"></span>' : ""}<span class="step ${i < n ? "on" : ""}"><i>${i + 1}</i>${t}</span>`).join("")}</div>`;
 }

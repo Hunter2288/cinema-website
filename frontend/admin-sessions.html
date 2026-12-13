@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Календар сеансів — адмін-панель</title>
+  <title>__UIR_d8398eafa7__</title>
   <link rel="stylesheet" href="main.css">
   <link rel="stylesheet" href="admin.css">
 </head>
@@ -11,35 +11,37 @@
   <div id="header"></div>
   <div class="admin-layout">
     <aside class="admin-sidebar">
-      <p class="admin-sidebar-label">АДМІН-ПАНЕЛЬ</p>
-      <a href="admin-movies.html">Каталог фільмів</a>
-      <a class="active" href="admin-sessions.html">Календар сеансів</a>
-      <a href="admin-orders.html">Замовлення</a>
-      <a href="admin-orders.html#order-stats">Статистика</a>
-      <a href="admin-access.html">Доступи та ролі</a>
+      <p class="admin-sidebar-label">__UIR_4da2976560__</p>
+      <a href="admin-movies.html">__UIR_c807de32b9__</a>
+      <a class="active" href="admin-sessions.html">__UIR_5dbe6bd3b3__</a>
+      <a href="admin-orders.html">__UIR_012953817b__</a>
+      <a href="admin-orders.html#order-stats">__UIR_fe024288d9__</a>
+      <a href="admin-access.html">__UIR_4f9f9d3cbb__</a>
     </aside>
     <main class="admin-content admin-calendar">
-      <div class="admin-title-row"><div><h1>Календар сеансів</h1><p>Керуйте часом, залами та цінами сеансів</p></div><button class="admin-primary" id="add-session">+ Додати сеанс</button></div>
-      <div class="admin-tabs"><a href="admin-movies.html">Каталог фільмів</a><button class="selected" type="button">Календар сеансів</button></div>
-      <div class="calendar-toolbar"><div class="calendar-nav"><button id="calendar-prev" aria-label="Попередній період">‹</button><button id="calendar-today">Сьогодні</button><button id="calendar-next" aria-label="Наступний період">›</button><h2 id="calendar-title"></h2></div><div class="calendar-views"><button data-view="month" class="selected">Місяць</button><button data-view="week">Тиждень</button><button data-view="day">День</button></div></div>
+      <div class="admin-title-row"><div><h1>__UIR_5dbe6bd3b3__</h1><p>__UIR_769d23af05__</p></div><button class="admin-primary" id="add-session">__UIR_1b8ece20e4__</button></div>
+      <div class="admin-tabs"><a href="admin-movies.html">__UIR_c807de32b9__</a><button class="selected" type="button">__UIR_5dbe6bd3b3__</button></div>
+      <div class="calendar-toolbar"><div class="calendar-nav"><button id="calendar-prev" aria-label="__UIR_0e4d588c51__">‹</button><button id="calendar-today">__UIR_afe46c8c4c__</button><button id="calendar-next" aria-label="__UIR_9a541820e0__">›</button><h2 id="calendar-title"></h2></div><div class="calendar-views"><button data-view="month" class="selected">__UIR_97ef52789a__</button><button data-view="week">__UIR_b9f63f8910__</button><button data-view="day">__UIR_63ad4f82c1__</button></div></div>
       <div id="calendar" class="calendar-grid" aria-live="polite"></div>
-      <p class="calendar-hint">Натисніть на дату, щоб додати сеанс. Натисніть на сеанс, щоб змінити його; перетягніть картку на іншу дату, щоб перенести показ.</p>
+      <p class="calendar-hint">__UIR_b530450636__</p>
       <p id="admin-message" role="status" aria-live="polite"></p>
     </main>
   </div>
   <dialog class="admin-dialog session-dialog" id="session-dialog" aria-labelledby="session-dialog-title">
     <form id="session-form">
-      <div class="dialog-heading"><h2 id="session-dialog-title">Додати сеанс</h2><button type="button" id="session-close" aria-label="Закрити">×</button></div>
+      <div class="dialog-heading"><h2 id="session-dialog-title">__UIR_c0a57f24e3__</h2><button type="button" id="session-close" aria-label="__UIR_16ed60bd45__">×</button></div>
       <div class="movie-form-grid">
-        <label class="full-width">Фільм<select name="movieId" id="session-movie" required></select></label>
-        <label>Дата і час<input name="startTime" type="datetime-local" required></label>
-        <label>Зал<input name="hall" required maxlength="50"></label>
-        <label>Місто / локація<input name="location" required maxlength="100"></label>
-        <label>Ціна, грн<input name="price" type="number" min="0" max="10000" step="1" required></label>
+        <label class="full-width">__UIR_da2d577b41__<select name="movieId" id="session-movie" required></select></label>
+        <label>__UIR_4f191b4a0f__<input name="startTime" type="datetime-local" required></label>
+        <label>__UIR_182f7c572e__<input name="hall" required maxlength="50"></label>
+        <label>__UIR_136c01adee__<input name="location" required maxlength="100"></label>
+        <label>__UIR_234a1bd453__<input name="price" type="number" min="0" max="10000" step="1" required></label>
       </div>
-      <div class="dialog-actions session-actions"><button class="admin-secondary" id="session-delete" type="button" hidden>Видалити</button><span></span><button class="admin-secondary" id="session-cancel" type="button">Скасувати</button><button class="admin-primary" type="submit">Зберегти</button></div>
+      <div class="dialog-actions session-actions"><button class="admin-secondary" id="session-delete" type="button" hidden>__UIR_c44e38ddca__</button><span></span><button class="admin-secondary" id="session-cancel" type="button">__UIR_816689e7ff__</button><button class="admin-primary" type="submit">__UIR_b42607446b__</button></div>
     </form>
   </dialog>
-  <script src="config.js"></script><script src="app.js"></script><script src="admin-sessions.js"></script>
+  <script src="config.js"></script><script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
+<script src="app.js"></script><script src="admin-sessions.js"></script>
 </body>
 </html>

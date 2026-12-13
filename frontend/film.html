@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Фільм — Показ тіней</title>
+  <title>__UIR_48f867d192__</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
-<main class="wrap" id="content"><p class="msg">Завантаження…</p></main>
+<main class="wrap" id="content"><p class="msg">__UIR_cdf34a55ca__</p></main>
 <div id="footer"></div>
 
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script src="session-date-time.js"></script>
 <script src="session-venues.js"></script>
@@ -34,7 +36,7 @@ const tabLabel = d => {
   const x = new Date(d + "T00:00:00");
   const wd = x.toLocaleDateString("uk-UA", { weekday: "short" });
   const dateLabel = sessionDate(`${d}T12:00:00Z`);
-  return d === sessionDayKey(new Date()) ? "Сьогодні " + dateLabel : wd.charAt(0).toUpperCase() + wd.slice(1) + " " + dateLabel;
+  return d === sessionDayKey(new Date()) ? uiResources.text("auto.fa0db8ce39") + dateLabel : wd.charAt(0).toUpperCase() + wd.slice(1) + " " + dateLabel;
 };
 
 (async () => {
@@ -47,13 +49,13 @@ const tabLabel = d => {
     } catch {}
     upcoming = sessions.filter(s => new Date(s.startTime) > new Date())
                        .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
-    document.title = `${m.title} — Показ тіней`;
+    document.title = `${m.title}${uiResources.text("auto.08048f2ace")}`;
     draw(m);
     renderSchedule();
     wireReviewForm();
     loadReviews();
   } catch (e) {
-    if (e.status === 404) box.innerHTML = `<p class="msg err">Фільм не знайдено. <a href="catalog.html" style="text-decoration:underline">До каталогу</a></p>`;
+    if (e.status === 404) box.innerHTML = `<p class="msg err">${uiResources.text("auto.eb74e68a2e")}<a href="catalog.html" style="text-decoration:underline">${uiResources.text("auto.416eebba72")}</a></p>`;
     else showError(box, e);
   }
 })();
@@ -73,43 +75,43 @@ function draw(m) {
         <div class="gpills">${genresOf(m).map(g => `<span class="gpill">${esc(g)}</span>`).join("")}</div>
         <div class="fmeta">${esc(metaLine)}</div>
         ${m.rating != null ? `<div class="frate" id="frate" data-base="★ ${esc(m.rating)}">★ ${esc(m.rating)}</div>` : ""}
-        <dl class="facts">${fact("Режисер", m.director)}${fact("У ролях", m.cast)}${fact("Мова", m.language)}${fact("Формат", m.format)}</dl>
-        <h3>Опис</h3>
+        <dl class="facts">${fact(uiResources.text("auto.9b4953566b"), m.director)}${fact(uiResources.text("auto.63793af5d3"), m.cast)}${fact(uiResources.text("auto.5c2fbc335f"), m.language)}${fact(uiResources.text("auto.63fdd980cf"), m.format)}</dl>
+        <h3>${uiResources.text("auto.2302145027")}</h3>
         <p class="desc">${esc(m.description)}</p>
         <div class="actions">
-          ${m.trailerUrl ? `<a class="btn dark" href="${esc(m.trailerUrl)}" target="_blank" rel="noopener">▶ Дивитись трейлер</a>` : ""}
-          <a class="btn" href="booking.html?movie=${m.id}">Забронювати квиток</a>
-          <button class="btn ghost" id="share-movie" type="button">Поділитися</button>
+          ${m.trailerUrl ? `<a class="btn dark" href="${esc(m.trailerUrl)}" target="_blank" rel="noopener">${uiResources.text("auto.da1e8dee36")}</a>` : ""}
+          <a class="btn" href="booking.html?movie=${m.id}">${uiResources.text("auto.bf1b6f1907")}</a>
+          <button class="btn ghost" id="share-movie" type="button">${uiResources.text("auto.b3be79c873")}</button>
         </div>
       </div>
     </div>
 
-    ${stills.length ? `<section class="stills"><h3>Кадри з фільму</h3><div class="stills-grid">
-      ${stills.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="Кадр з фільму «${esc(m.title)}»" loading="lazy"></a>`).join("")}
+    ${stills.length ? `<section class="stills"><h3>${uiResources.text("auto.68ed26d9c3")}</h3><div class="stills-grid">
+      ${stills.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="${uiResources.attribute("auto.4d2c7f62fd")}${esc(m.title)}»" loading="lazy"></a>`).join("")}
     </div></section>` : ""}
 
     <section class="bigpanel">
-      <h2>Розклад показів</h2>
+      <h2>${uiResources.text("auto.504340c415")}</h2>
       <div class="sfilters">
         <div class="dtabs" id="dtabs">
-          <button class="dtab on" data-d="all">Усі</button>
+          <button class="dtab on" data-d="all">${uiResources.text("auto.d3c22b0ea9")}</button>
           ${days.map(d => `<button class="dtab" data-d="${d}">${tabLabel(d)}</button>`).join("")}
         </div>
-        ${venues.length > 1 ? `<select id="venuesel" aria-label="Зал / локація"><option value="">Усі зали / локації</option>
+        ${venues.length > 1 ? `<select id="venuesel" aria-label="${uiResources.attribute("auto.0c3b58afcf")}"><option value="">${uiResources.text("auto.4f81f3c676")}</option>
           ${venues.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}</select>` : ""}
       </div>
       <div class="sgrid" id="sgrid"></div>
 
-      <div class="rtitle"><h2>Відгуки та оцінки</h2><button class="btn" id="rbtn">Залишити відгук</button></div>
+      <div class="rtitle"><h2>${uiResources.text("auto.476075a9c2")}</h2><button class="btn" id="rbtn">${uiResources.text("auto.3996aa0fc0")}</button></div>
       <div class="rsum">
         <div class="rbox" id="rbox"></div>
         <div class="bars" id="bars"></div>
         <div class="yourrev" id="rform">
-          <h3>Ваш відгук (для зареєстрованих)</h3>
-          <textarea id="rtext" maxlength="1000" placeholder="Поділіться враженнями…"></textarea>
+          <h3>${uiResources.text("auto.761532691c")}</h3>
+          <textarea id="rtext" maxlength="1000" placeholder="${uiResources.attribute("auto.658ef32539")}"></textarea>
           <div class="row">
-            <div class="pick" id="pick">${[1, 2, 3, 4, 5].map(n => `<button type="button" aria-label="Оцінка ${n}">★</button>`).join("")}</div>
-            <button class="btn small" id="rsend">Надіслати</button>
+            <div class="pick" id="pick">${[1, 2, 3, 4, 5].map(n => `<button type="button" aria-label="${uiResources.attribute("auto.7c3139418b")}${n}">★</button>`).join("")}</div>
+            <button class="btn small" id="rsend">${uiResources.text("auto.9ed22b6aaa")}</button>
           </div>
         </div>
       </div>
@@ -122,10 +124,10 @@ function draw(m) {
       if (navigator.share) await navigator.share({ title: m.title, text: m.description || "", url });
       else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
-        toast("Посилання скопійовано.");
-      } else window.prompt("Скопіюйте посилання на фільм:", url);
+        toast(uiResources.text("auto.2eab65b68d"));
+      } else window.prompt(uiResources.text("auto.9cce6b01cb"), url);
     } catch (error) {
-      if (error.name !== "AbortError") toast("Не вдалося поділитися посиланням.");
+      if (error.name !== "AbortError") toast(uiResources.text("auto.1c15c7cc6d"));
     }
   };
 
@@ -146,7 +148,7 @@ function renderSchedule() {
   if (venueSelect) {
     if (venueOptions.length > 1) {
       if (!venueOptions.some(option => option.value === venue)) venue = "";
-      venueSelect.innerHTML = `<option value="">Усі зали / локації</option>${venueOptions.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}`;
+      venueSelect.innerHTML = `<option value="">${uiResources.text("auto.4f81f3c676")}</option>${venueOptions.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}`;
       venueSelect.value = venue;
       venueSelect.hidden = false;
     } else {
@@ -167,18 +169,18 @@ function renderSchedule() {
       <div class="where">${esc([g[0].hall, g[0].location].filter(Boolean).join(" · "))}</div>
       <div class="times">${g.map(s => {
         const free = TOTAL_SEATS - (taken.get(s.id) || 0);
-        return `<a class="tbtn ${free <= 0 ? "off" : ""}" href="booking.html?session=${s.id}"><b>${sessionTime(s.startTime)}</b><small>${free > 0 ? free + " вільних" : "немає місць"}</small></a>`;
+        return `<a class="tbtn ${free <= 0 ? "off" : ""}" href="booking.html?session=${s.id}"><b>${sessionTime(s.startTime)}</b><small>${free > 0 ? free + uiResources.text("auto.bc6c34ab1e") : uiResources.text("auto.a36b76de69")}</small></a>`;
       }).join("")}</div>
-    </div>`).join("") : `<p class="msg">Для вибраних параметрів сеансів немає.</p>`;
+    </div>`).join("") : `<p class="msg">${uiResources.text("auto.ee8660f566")}</p>`;
 }
 
 async function loadReviews() {
   let list;
   try { list = await api("/reviews?movieId=" + id); }
-  catch { $("rlist").innerHTML = `<p class="msg">Відгуки тимчасово недоступні.</p>`; return; }
+  catch { $("rlist").innerHTML = `<p class="msg">${uiResources.text("auto.d5bc3ae789")}</p>`; return; }
 
   const n = list.length, avg = n ? list.reduce((a, r) => a + r.rating, 0) / n : 0;
-  const word = plural(n, ["оцінка", "оцінки", "оцінок"]);
+  const word = plural(n, [uiResources.text("auto.c48f9f5a18"), uiResources.text("auto.6680497c69"), uiResources.text("auto.bb439c8e03")]);
   $("rbox").innerHTML = `<b>${n ? avg.toFixed(1) : "—"}</b><div class="stars">${stars(Math.round(avg))}</div><div class="rcount">${n} ${word}</div>`;
   $("bars").innerHTML = [5, 4, 3, 2, 1].map(k => {
     const c = list.filter(r => r.rating === k).length;
@@ -194,7 +196,7 @@ async function loadReviews() {
         <div><div>${esc(r.userName)}</div><div class="stars">${stars(r.rating)} <small>${r.rating}/5</small></div></div>
       </div>
       <p>${esc(r.text)}</p>
-    </div>`).join("") : `<p class="msg">Відгуків поки немає. Станьте першим.</p>`;
+    </div>`).join("") : `<p class="msg">${uiResources.text("auto.e6be9f8254")}</p>`;
 }
 
 function wireReviewForm() {
@@ -210,14 +212,14 @@ function wireReviewForm() {
   $("rsend").onclick = async e => {
     if (!USER_ID) { location.href = "login.html?next=" + encodeURIComponent("film.html?id=" + id); return; }
     const text = $("rtext").value.trim();
-    if (text.length < 3) { toast("Напишіть кілька слів про фільм"); return; }
+    if (text.length < 3) { toast(uiResources.text("auto.111df36984")); return; }
     e.target.disabled = true;
     try {
       await api("/reviews", { method: "POST", body: JSON.stringify({ movieId: id, userId: USER_ID, rating, text }) });
       $("rtext").value = "";
-      toast("Дякуємо за відгук");
+      toast(uiResources.text("auto.d7db55f8c7"));
       loadReviews();
-    } catch (err) { toast(err.detail || "Не вдалося надіслати відгук"); }
+    } catch (err) { toast(err.detail || uiResources.text("auto.096d7edd61")); }
     e.target.disabled = false;
   };
 }

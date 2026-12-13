@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Профіль — Показ тіней</title>
+  <title>__UIR_ecb60705ad__</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
-<main class="wrap" id="content"><p class="msg">Завантаження…</p></main>
+<main class="wrap" id="content"><p class="msg">__UIR_cdf34a55ca__</p></main>
 <div id="footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script>
 header("profile"); footer();
@@ -22,8 +24,8 @@ const $ = id => document.getElementById(id);
 const box = $("content");
 let me, orders = [], reqs = [], tab = "future", avatar;   // avatar: undefined = без змін
 
-const ST = { Paid: ["Оплачено", ""], OnSite: ["Оплата при вході", "pending"], Pending: ["Очікує оплати", "pending"], Cancelled: ["Скасовано", "cancelled"] };
-const RST = { New: ["Очікує відповіді", "pending"], UnderReview: ["Розглядається", "pending"], Confirmed: ["Підтверджено", ""], Rejected: ["Відхилено", "cancelled"] };
+const ST = { Paid: [uiResources.text("auto.1c42287fd1"), ""], OnSite: [uiResources.text("auto.0004b412c6"), "pending"], Pending: [uiResources.text("auto.0852aafcc1"), "pending"], Cancelled: [uiResources.text("auto.db28b6f53d"), "cancelled"] };
+const RST = { New: [uiResources.text("auto.2570e3ef66"), "pending"], UnderReview: [uiResources.text("auto.7800b76f3f"), "pending"], Confirmed: [uiResources.text("auto.af6ce9be25"), ""], Rejected: [uiResources.text("auto.0285c9b413"), "cancelled"] };
 const cat = o => o.status === "Cancelled" ? "cancelled" : new Date(o.session.startTime) > new Date() ? "future" : "past";
 
 (async () => {
@@ -43,41 +45,41 @@ function draw() {
   box.innerHTML = `
   <div class="pbox">
     <div class="phead">
-      <h1>${esc((me.name || "Профіль"))}</h1>
-      <div style="display:flex;gap:12px"><button class="btn line" id="reset">Скасувати</button><button class="btn" id="save">Зберегти</button></div>
+      <h1>${esc((me.name || uiResources.text("auto.3b305c4c24")))}</h1>
+      <div style="display:flex;gap:12px"><button class="btn line" id="reset">${uiResources.text("auto.816689e7ff")}</button><button class="btn" id="save">${uiResources.text("auto.b42607446b")}</button></div>
     </div>
     <div class="pgrid">
       <div>
         <div class="pavatar" id="pav"></div>
-        <button class="btn dark block-btn" id="photo">Змінити фото</button>
+        <button class="btn dark block-btn" id="photo">${uiResources.text("auto.f750f7ebc3")}</button>
         <input type="file" id="file" accept="image/*" hidden>
       </div>
       <div class="pfields">
-        <label class="f"><span>Ім'я</span><input id="pf-first" autocomplete="given-name"></label>
-        <label class="f"><span>Прізвище</span><input id="pf-last" autocomplete="family-name"></label>
+        <label class="f"><span>${uiResources.text("auto.3ca64923c7")}</span><input id="pf-first" autocomplete="given-name"></label>
+        <label class="f"><span>${uiResources.text("auto.dbf4a14bda")}</span><input id="pf-last" autocomplete="family-name"></label>
         <label class="f"><span>Email</span><input id="pf-email" type="email" autocomplete="email"></label>
-        <label class="f"><span>Дата народження</span><input id="pf-bd" type="date"></label>
-        <label class="f full"><span>Телефон</span><input id="pf-phone" type="tel" placeholder="+380 __ ___ __ __"></label>
-        <h3>Безпека</h3>
-        <div><button class="btn dark" id="pwtoggle">Змінити пароль</button></div>
+        <label class="f"><span>${uiResources.text("auto.ad556d9b3d")}</span><input id="pf-bd" type="date"></label>
+        <label class="f full"><span>${uiResources.text("auto.822f9fd9ba")}</span><input id="pf-phone" type="tel" placeholder="+380 __ ___ __ __"></label>
+        <h3>${uiResources.text("auto.8306ed78b7")}</h3>
+        <div><button class="btn dark" id="pwtoggle">${uiResources.text("auto.77bb9620cd")}</button></div>
         <div class="pwbox" id="pwbox">
-          <label class="f"><span>Поточний пароль</span><input id="pw0" type="password" autocomplete="current-password"></label>
-          <label class="f"><span>Новий пароль</span><input id="pw1" type="password" autocomplete="new-password"></label>
-          <button class="btn" id="pwsave">Оновити пароль</button>
+          <label class="f"><span>${uiResources.text("auto.6be5012ac4")}</span><input id="pw0" type="password" autocomplete="current-password"></label>
+          <label class="f"><span>${uiResources.text("auto.18df3da9b4")}</span><input id="pw1" type="password" autocomplete="new-password"></label>
+          <button class="btn" id="pwsave">${uiResources.text("auto.e680527cae")}</button>
         </div>
       </div>
     </div>
 
-    <h2 class="ptitle" id="tickets">Мої квитки</h2>
+    <h2 class="ptitle" id="tickets">${uiResources.text("auto.f6a0c5b462")}</h2>
     <div class="dtabs" id="tabs"></div>
     <div id="tlist" style="margin-top:22px"></div>
 
-    <h2 class="ptitle" id="reqs">Мої заявки на приватні покази</h2>
+    <h2 class="ptitle" id="reqs">${uiResources.text("auto.62be527abc")}</h2>
     <div id="rlist"></div>
 
     <div class="pfoot">
-      <button class="btn line" id="out">Вийти з акаунта</button>
-      <button class="linkbtn" id="del">Видалити акаунт</button>
+      <button class="btn line" id="out">${uiResources.text("auto.5bee4828a0")}</button>
+      <button class="linkbtn" id="del">${uiResources.text("auto.e923446094")}</button>
     </div>
   </div>`;
 
@@ -87,7 +89,7 @@ function draw() {
   renderTickets();
   renderReqs();
 
-  $("reset").onclick = () => { avatar = undefined; fillForm(); toast("Зміни скасовано"); };
+  $("reset").onclick = () => { avatar = undefined; fillForm(); toast(uiResources.text("auto.84e84193aa")); };
   $("save").onclick = save;
   $("photo").onclick = () => $("file").click();
   $("file").onchange = async e => {
@@ -111,19 +113,19 @@ function draw() {
   };
   $("tlist").onclick = async e => {
     const b = e.target.closest("[data-cancel]");
-    if (!b || !confirm("Скасувати це бронювання?")) return;
+    if (!b || !confirm(uiResources.text("auto.60973d05c8"))) return;
     try {
       await api(`/orders/${encodeURIComponent(b.dataset.cancel)}/cancel`, { method: "POST" });
       orders = await api("/orders?userId=" + USER_ID);
       renderTabs(); renderTickets();
-      toast("Бронювання скасовано");
-    } catch (err) { toast("Не вдалося скасувати: " + err.message); }
+      toast(uiResources.text("auto.1ba19cde2d"));
+    } catch (err) { toast(uiResources.text("auto.6a7e3bb20d") + err.message); }
   };
 }
 
 function paintAvatar() {
   const src = avatar !== undefined ? avatar : me.avatarUrl;
-  $("pav").innerHTML = src ? `<img src="${esc(src)}" alt="Фото профілю">` : esc((me.name || "?").charAt(0).toUpperCase());
+  $("pav").innerHTML = src ? `<img src="${esc(src)}" alt="${uiResources.attribute("auto.76694620c7")}">` : esc((me.name || "?").charAt(0).toUpperCase());
 }
 
 function fillForm() {
@@ -142,7 +144,7 @@ async function save() {
     birthDate: $("pf-bd").value || null,
   };
   if (avatar !== undefined) body.avatarUrl = avatar;
-  if (body.phone && body.phone.replace(/\D/g, "").length < 12 && body.phone !== "+380") { toast("Перевірте номер телефону"); return; }
+  if (body.phone && body.phone.replace(/\D/g, "").length < 12 && body.phone !== "+380") { toast(uiResources.text("auto.9a048a92b5")); return; }
   if (body.phone === "+380") body.phone = "";
   $("save").disabled = true;
   try {
@@ -151,8 +153,8 @@ async function save() {
     (localStorage.getItem("user") ? localStorage : sessionStorage).setItem("user", JSON.stringify(me));
     document.querySelector(".phead h1").textContent = me.name;
     fillForm();
-    toast("Профіль збережено");
-  } catch (err) { toast(err.detail || "Не вдалося зберегти"); }
+    toast(uiResources.text("auto.ed78782bb2"));
+  } catch (err) { toast(err.detail || uiResources.text("auto.af9fc5cf4a")); }
   $("save").disabled = false;
 }
 
@@ -161,18 +163,18 @@ async function changePassword() {
     await api(`/users/${USER_ID}/password`, { method: "POST", body: JSON.stringify({ oldPassword: $("pw0").value, newPassword: $("pw1").value }) });
     $("pw0").value = ""; $("pw1").value = "";
     $("pwbox").classList.remove("open");
-    toast("Пароль змінено");
-  } catch (err) { toast(err.detail || "Не вдалося змінити пароль"); }
+    toast(uiResources.text("auto.f28f989bd1"));
+  } catch (err) { toast(err.detail || uiResources.text("auto.d03eed0167")); }
 }
 
 async function deleteAccount() {
-  if (!confirm("Видалити акаунт разом з усіма квитками й відгуками? Дію не можна скасувати.")) return;
-  const password = prompt("Введіть пароль для підтвердження:");
+  if (!confirm(uiResources.text("auto.847a24f01e"))) return;
+  const password = prompt(uiResources.text("auto.5b5a791ad2"));
   if (!password) return;
   try {
     await api(`/users/${USER_ID}/delete`, { method: "POST", body: JSON.stringify({ password }) });
     logout();
-  } catch (err) { toast(err.detail || "Не вдалося видалити акаунт"); }
+  } catch (err) { toast(err.detail || uiResources.text("auto.1c9c297f7e")); }
 }
 
 function resizeImage(file, size = 256) {
@@ -185,14 +187,14 @@ function resizeImage(file, size = 256) {
       URL.revokeObjectURL(url);
       ok(c.toDataURL("image/jpeg", 0.85));
     };
-    img.onerror = () => fail(new Error("Не вдалося прочитати зображення"));
+    img.onerror = () => fail(new Error(uiResources.text("auto.4a3ec64b24")));
     img.src = url;
   });
 }
 
 function renderTabs() {
   const n = c => orders.filter(o => cat(o) === c).length;
-  const T = [["future", "Майбутні", n("future")], ["past", "Минулі", n("past")], ["cancelled", "Скасовані", n("cancelled")], ["reqs", "Мої заявки", reqs.length]];
+  const T = [["future", uiResources.text("auto.11c3b40937"), n("future")], ["past", uiResources.text("auto.24347df25d"), n("past")], ["cancelled", uiResources.text("auto.4d9364122c"), n("cancelled")], ["reqs", uiResources.text("auto.a79f39ae18"), reqs.length]];
   $("tabs").innerHTML = T.map(([k, t, c]) => `<button class="dtab ${tab === k ? "on" : ""}" data-t="${k}">${t} (${c})</button>`).join("");
 }
 
@@ -207,23 +209,23 @@ function renderTickets() {
         <h3>${esc(m.title)}</h3>
         <div class="loc">${esc(sub)}${m.rating != null ? ` · <span class="ystar">★</span> ${esc(m.rating)}` : ""}</div>
         <div class="acts">
-          ${m.trailerUrl ? `<a class="btn dark small" href="${esc(m.trailerUrl)}" target="_blank" rel="noopener">▶ Трейлер</a>` : ""}
-          <a class="btn dark small" href="film.html?id=${m.id}">Про фільм</a>
+          ${m.trailerUrl ? `<a class="btn dark small" href="${esc(m.trailerUrl)}" target="_blank" rel="noopener">${uiResources.text("auto.2a26f99321")}</a>` : ""}
+          <a class="btn dark small" href="film.html?id=${m.id}">${uiResources.text("auto.4278a8a303")}</a>
         </div>
       </div>
       <div class="info">
         <div>${esc(seatsText(o.seats.map(x => x.code)))}</div>
-        <div>Дата: ${fmtDate(s.startTime)}</div>
-        <div>Час: ${fmtTime(s.startTime)} · ${esc(s.hall || s.location || "")}</div>
+        <div>${uiResources.text("auto.2a7c27ee66")}${fmtDate(s.startTime)}</div>
+        <div>${uiResources.text("auto.5e5f5214d5")}${fmtTime(s.startTime)} · ${esc(s.hall || s.location || "")}</div>
         <span class="stbadge ${stCls}">${stText}</span>
         <div class="acts">
-          <a class="btn white small" href="ticket.html?order=${encodeURIComponent(o.number)}">Показати QR</a>
-          ${cat(o) === "future" ? `<button class="btn line small" data-cancel="${esc(o.number)}">Скасувати</button>` : ""}
+          <a class="btn white small" href="ticket.html?order=${encodeURIComponent(o.number)}">${uiResources.text("auto.555eee2925")}</a>
+          ${cat(o) === "future" ? `<button class="btn line small" data-cancel="${esc(o.number)}">${uiResources.text("auto.816689e7ff")}</button>` : ""}
         </div>
       </div>
       ${o.status === "Cancelled" ? "<div></div>" : `<div class="qr" data-qr="${esc(o.number)}"></div>`}
     </div>`;
-  }).join("") : `<p class="msg">Тут поки нічого немає. <a href="catalog.html" style="text-decoration:underline">Обрати фільм</a></p>`;
+  }).join("") : `<p class="msg">${uiResources.text("auto.d8a36a57bc")}<a href="catalog.html" style="text-decoration:underline">${uiResources.text("auto.430b826f6c")}</a></p>`;
   document.querySelectorAll("[data-qr]").forEach(el => drawQR(el, el.dataset.qr, 130));
 }
 
@@ -233,15 +235,15 @@ function renderReqs() {
     const d = new Date(r.desiredDate);
     return `<div class="req">
       <div>
-        <h3>Заявка №${esc(r.number)}</h3>
-        <div class="loc">${d.toLocaleDateString("uk-UA")}, ${fmtTime(d)} · ${esc(r.location)} · ~${r.guestsCount} осіб</div>
+        <h3>${uiResources.text("auto.07eed367bd")}${esc(r.number)}</h3>
+        <div class="loc">${uiResources.date(d)}, ${fmtTime(d)} · ${esc(r.location)} · ~${r.guestsCount}${uiResources.text("auto.77b8a1e99e")}</div>
       </div>
       <div style="display:flex;gap:16px;align-items:center">
         <span class="stbadge ${c}">${t}</span>
-        <a class="btn dark small" href="private.html?done=${r.id}">Деталі заявки</a>
+        <a class="btn dark small" href="private.html?done=${r.id}">${uiResources.text("auto.8aee9e861a")}</a>
       </div>
     </div>`;
-  }).join("") : `<p class="msg">Заявок поки немає. <a href="private.html" style="text-decoration:underline">Замовити приватний показ</a></p>`;
+  }).join("") : `<p class="msg">${uiResources.text("auto.2a34e75518")}<a href="private.html" style="text-decoration:underline">${uiResources.text("auto.1763b579b2")}</a></p>`;
 }
 </script>
 </body>
