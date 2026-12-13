@@ -27,6 +27,15 @@ public static class EmailTemplates
         return ($"Заявка {safeNumber}: {decision}", $"<p>Вітаємо, {safeName}!</p><p>Вашу заявку {safeNumber} на мобільний показ {decision}.</p>{safeReason}<p>Команда «Показ тіней»</p>");
     }
 
+    public static (string Subject, string Html) RequestTimeProposal(string contactName, int requestId, string proposedDate)
+    {
+        var safeName = HtmlEncoder.Default.Encode(contactName);
+        var safeNumber = HtmlEncoder.Default.Encode($"ЗП-{requestId:D4}");
+        var safeDate = HtmlEncoder.Default.Encode(proposedDate);
+        return ($"Заявка {safeNumber}: запропоновано інший час",
+            $"<p>Вітаємо, {safeName}!</p><p>Для заявки {safeNumber} запропоновано інший час показу: <b>{safeDate} (за київським часом)</b>.</p><p>Будь ласка, зв’яжіться з нами, щоб підтвердити час.</p><p>Команда «Показ тіней»</p>");
+    }
+
     public static (string Subject, string Html) NewCorporateRequest(int requestId, DateTime desiredDate,
         int guestsCount, string location, string? movieTitle)
     {

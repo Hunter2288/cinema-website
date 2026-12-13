@@ -57,6 +57,39 @@ public class RequestDecisionTests
         Assert.Equal("Not available", Assert.Single(fixture.Db.RequestStatusHistory).Reason);
     }
 
+    [Fact]
+    public async Task ProposeTime_StoresHistoryAndEmailsCustomer()
+    {
+        await using var fixture = await CreateDatabaseAsync(Request(1, kit: null));
+        var sender = new TestEmailSender();
+        var controller = Controller(fixture, sender);
+
+        var result = await controller.ProposeTime(1, new RequestTimeProposal("2099-06-14T18:30"), CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        var history = Assert.Single(fixture.Db.RequestStatusHistory);
+        Assert.Equal(RequestStatus.New, history.PreviousStatus);
+        Assert.Equal(RequestStatus.New, history.Status);
+        Assert.Contains("14.06.2099 18:30", history.Reason);
+        Assert.Equal(7, history.ChangedByUserId);
+        Assert.Equal("guest1@example.com", sender.Recipient);
+        Assert.Contains("14.06.2099 18:30", sender.HtmlBody);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("2000-01-01T12:00")]
+    [InlineData("not-a-date")]
+    public async Task ProposeTime_RejectsInvalidOrPastDate(string? desiredDate)
+    {
+        await using var fixture = await CreateDatabaseAsync(Request(1, kit: null));
+
+        var result = await Controller(fixture).ProposeTime(1, new RequestTimeProposal(desiredDate), CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(fixture.Db.RequestStatusHistory);
+    }
+
     private static async Task<SqliteAppDbFixture> CreateDatabaseAsync(CorporateRequest request)
     {
         var fixture = await SqliteAppDbFixture.CreateAsync();
@@ -65,7 +98,7 @@ public class RequestDecisionTests
         return fixture;
     }
 
-    private static AdminRequestsController Controller(SqliteAppDbFixture fixture) => new(fixture.Db, new TestEmailSender())
+    private static AdminRequestsController Controller(SqliteAppDbFixture fixture, TestEmailSender? sender = null) => new(fixture.Db, sender ?? new TestEmailSender())
     {
         ControllerContext = new ControllerContext
         {
@@ -92,6 +125,13 @@ public class RequestDecisionTests
 
     private sealed class TestEmailSender : IEmailSender
     {
-        public Task<bool> SendAsync(string recipient, string subject, string htmlBody, CancellationToken ct) => Task.FromResult(true);
+        public string? Recipient { get; private set; }
+        public string? HtmlBody { get; private set; }
+        public Task<bool> SendAsync(string recipient, string subject, string htmlBody, CancellationToken ct)
+        {
+            Recipient = recipient;
+            HtmlBody = htmlBody;
+            return Task.FromResult(true);
+        }
     }
 }

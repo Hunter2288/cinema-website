@@ -12,6 +12,7 @@
     .mgr-list{display:grid;gap:10px}.mgr-item{padding:14px;border:1px solid #393a44;border-radius:10px;cursor:pointer}.mgr-item:hover,.mgr-item.active{border-color:#d69e2e}.mgr-item p{margin:5px 0;color:#b8b8c1}
     .mgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.mgr-history{border-top:1px solid #393a44;margin-top:18px;padding-top:12px}.mgr-error{color:#ff8585}.mgr-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
     #decision-dialog{background:#20212a;color:#fff;border:1px solid #555;border-radius:12px;max-width:460px;width:calc(100% - 32px)}#decision-dialog::backdrop{background:#000b}#decision-dialog textarea{width:100%;min-height:100px;margin:10px 0;background:#15161d;color:#fff;border:1px solid #555;border-radius:8px;padding:10px}
+    #proposal-dialog{background:#20212a;color:#fff;border:1px solid #555;border-radius:12px;max-width:460px;width:calc(100% - 32px)}#proposal-dialog::backdrop{background:#000b}#proposal-date{display:block;width:100%;margin:10px 0;padding:10px;background:#15161d;color:#fff;border:1px solid #555;border-radius:8px}
     @media(max-width:800px){.mgr-grid{grid-template-columns:1fr}}
   </style>
 </head>
@@ -40,6 +41,14 @@
     <h2 id="decision-title"></h2>
     <label id="reason-label" hidden>__UIR_dfd5b54427__<textarea id="reason"></textarea></label>
     <div class="mgr-actions"><button type="button" class="btn line" id="decision-cancel">__UIR_1a9fb1f3cf__</button><button class="btn" id="decision-submit"></button></div>
+  </form>
+</dialog>
+<dialog id="proposal-dialog">
+  <form id="proposal-form">
+    <h2 id="proposal-title"></h2>
+    <label for="proposal-date">Запропоновані дата й час</label>
+    <input id="proposal-date" type="datetime-local" required>
+    <div class="mgr-actions"><button type="button" class="btn line" id="proposal-cancel">Скасувати</button><button class="btn" id="proposal-submit">Надіслати пропозицію</button></div>
   </form>
 </dialog>
 <script src="config.js"></script>
@@ -83,10 +92,11 @@ async function showDetail(id) {
     <p><b>${uiResources.text("auto.20c1936fe2")}</b> ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p><p><b>${uiResources.text("auto.a5e3b787f6")}</b> ${esc(r.movieTitle || "—")}</p>
     <p><b>${uiResources.text("auto.fd8dc501a2")}</b> ${esc(r.comment || "—")}</p><p><b>${uiResources.text("auto.18d5fab47b")}</b> ${price(r.estimatedPrice)}</p>
     <div id="equipment" class="mgr-actions">${uiResources.text("auto.0786343742")}</div>
-    ${["New", "UnderReview"].includes(r.status) ? uiResources.text("auto.c07531d269") : ""}
-    <div class="mgr-history"><h3>${uiResources.text("auto.1afc22f25e")}</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || uiResources.text("auto.7b9bf056dc"))} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.reason ? `<br>${uiResources.text("auto.beeb14fbab")}${esc(h.reason)}` : ""}</p>`).join("") : uiResources.text("auto.3af2e8de8b")}</div>`;
+    ${["New", "UnderReview"].includes(r.status) ? uiResources.text("auto.c07531d269") + `<button class="btn line" id="propose-time">Запропонувати інший час</button>` : ""}
+    <div class="mgr-history"><h3>${uiResources.text("auto.1afc22f25e")}</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || uiResources.text("auto.7b9bf056dc"))} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.changedByUserId ? `<br>Користувач #${h.changedByUserId}` : ""}${h.reason ? `<br>${uiResources.text("auto.beeb14fbab")}${esc(h.reason)}` : ""}</p>`).join("") : uiResources.text("auto.3af2e8de8b")}</div>`;
   if ($("confirm")) $("confirm").onclick = () => openDecision("confirm");
   if ($("reject")) $("reject").onclick = () => openDecision("reject");
+  if ($("propose-time")) $("propose-time").onclick = openTimeProposal;
   const kits = await api(`/admin/requests/${id}/equipment`);
   $("equipment").innerHTML = `<label>${uiResources.text("auto.d5daea5456")}<select id="kit"><option value="">${uiResources.text("auto.d23d0fce24")}</option>${kits.map(k => `<option value="${k.kitNumber}" ${k.kitNumber === r.equipmentKitNumber ? "selected" : ""} ${!k.available ? "disabled" : ""}>${uiResources.text("auto.391e6461a6")}${k.kitNumber}${k.available ? uiResources.text("auto.f872387ff6") : uiResources.text("auto.093e45e9c5")}</option>`).join("")}</select>
     </label><button class="btn line" id="save-kit">${uiResources.text("auto.da5106b63a")}</button>`;
@@ -100,6 +110,22 @@ async function showDetail(id) {
   };
   await loadList();
 }
+function openTimeProposal() {
+  $("proposal-title").textContent = "Запропонувати інший час показу";
+  $("proposal-date").value = "";
+  $("proposal-form").onsubmit = async e => {
+    e.preventDefault();
+    const desiredDate = $("proposal-date").value;
+    try {
+      const result = await api(`/admin/requests/${selectedId}/propose-time`, { method: "POST", body: JSON.stringify({ desiredDate }) });
+      $("proposal-dialog").close();
+      await showDetail(selectedId);
+      toast(result.emailQueued ? "Пропозицію надіслано клієнту." : "Пропозицію збережено, але email не надіслано.");
+    } catch (e) { toast(e.message); }
+  };
+  $("proposal-dialog").showModal();
+}
+$("proposal-cancel").onclick = () => $("proposal-dialog").close();
 async function decide(action, reason) {
   try {
     const result = await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) });
