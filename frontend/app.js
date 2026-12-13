@@ -292,6 +292,34 @@ function confirmDialog(message, confirmLabel = "Підтвердити") {
   });
 }
 
+function confirmTicketCancellation(order) {
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog");
+    const movie = order.movie || {};
+    const session = order.session || {};
+    const seatCodes = (order.seats || []).map(seat => seat.code);
+    const date = new Date(session.startTime);
+    const dateLabel = `${cap(date.toLocaleDateString("uk-UA", { weekday: "short" }))}, ${fmtDate(session.startTime)} · ${fmtTime(session.startTime)}`;
+    dialog.className = "confirm-dialog cancel-ticket-dialog";
+    dialog.innerHTML = `<form method="dialog" class="cancel-ticket-card">
+      <div class="confirm-dialog-heading"><h2>Скасувати бронювання?</h2><button class="confirm-dialog-close" value="cancel" aria-label="Закрити">×</button></div>
+      <div class="cancel-ticket-summary"><strong></strong><strong></strong><span></span></div>
+      <div class="cancel-ticket-refund">Скасування доступне не пізніше ніж за 2 години до сеансу.<br>Після скасування ми надішлемо запит на повернення оплати карткою. Термін зарахування залежить від банку.</div>
+      <label class="cancel-ticket-reason">Причина (необов’язково)<select name="reason"><option>Змінилися плани</option><option>Обрав інший сеанс</option><option>Помилково придбав</option><option>Інше</option></select></label>
+      <div class="cancel-ticket-actions"><button class="btn dark" value="cancel">Залишити квиток</button><button class="btn" value="confirm">Так, скасувати</button></div>
+    </form>`;
+    const details = dialog.querySelectorAll(".cancel-ticket-summary > *");
+    details[0].textContent = `${movie.title || "Фільм"} · ${dateLabel}`;
+    details[1].textContent = seatsText(seatCodes);
+    details[2].textContent = `${price(order.total)} грн`;
+    dialog.addEventListener("close", () => { const accepted = dialog.returnValue === "confirm"; dialog.remove(); resolve(accepted); }, { once: true });
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close("cancel"); });
+    document.body.append(dialog);
+    dialog.showModal();
+    dialog.querySelector('[value="cancel"]').focus();
+  });
+}
+
 function enhanceSelects(root = document) {
   const selects = root.matches?.("select:not([data-select-enhanced])")
     ? [root, ...root.querySelectorAll("select:not([data-select-enhanced])")]

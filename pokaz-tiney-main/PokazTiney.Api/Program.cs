@@ -105,9 +105,8 @@ if (app.Environment.IsProduction())
 
 app.UseHttpsRedirection();
 
-app.UseCors();
-
 app.UseRouting();
+app.UseCors();
 app.UseMiddleware<ErrorRateMonitoringMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
