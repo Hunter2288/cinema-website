@@ -1,4 +1,4 @@
-header("admin");
+header("admin"); footer();
 const $=id=>document.getElementById(id),pageSize=10;
 let page=1,totalPages=1,users=[],timer;
 const roleNames={Admin:uiResources.text("auto.ac5c20de81"),Manager:uiResources.text("auto.21d9f8fb2f"),Viewer:uiResources.text("auto.13d3247819")};

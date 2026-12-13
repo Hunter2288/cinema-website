@@ -1,4 +1,4 @@
-header("admin");
+header("admin"); footer();
 const byId=id=>document.getElementById(id);
 const labels={Paid:uiResources.text("auto.1c42287fd1"),Pending:uiResources.text("auto.0852aafcc1"),OnSite:uiResources.text("auto.88ea643da0"),Cancelled:uiResources.text("auto.db28b6f53d")};
 if(!USER) location.replace("login.html?next=admin-orders.html");

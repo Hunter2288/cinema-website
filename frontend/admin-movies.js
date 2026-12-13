@@ -1,4 +1,4 @@
-header("admin");
+header("admin"); footer();
 
 const byId = id => document.getElementById(id);
 const movieDialog = byId("movie-dialog");

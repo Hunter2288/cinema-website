@@ -1,4 +1,4 @@
-header("admin");
+header("admin"); footer();
 
 const $ = id => document.getElementById(id);
 const dialog = $("session-dialog");
