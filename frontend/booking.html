@@ -198,8 +198,11 @@ function fillDates() {
 
 function fillTimes() {
   const list = sessions.filter(s => sessionDayKey(s.startTime) === $("dsel").value);
-  $("tsel").innerHTML = list.map(s =>
-    `<option value="${s.id}" ${s.id === session.id ? "selected" : ""}>${sessionTime(s.startTime)}</option>`).join("");
+  $("tsel").innerHTML = list.map(s => {
+    const venue = [s.hall, s.location].filter(Boolean).join(" · ");
+    const label = [sessionTime(s.startTime), venue].filter(Boolean).join(" · ");
+    return `<option value="${s.id}" ${s.id === session.id ? "selected" : ""}>${esc(label)}</option>`;
+  }).join("");
 }
 
 function fillTypes() {
