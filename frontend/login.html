@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="login.css">
 </head>
 <body>
+  <div class="login-bg" aria-hidden="true"></div>
+
   <header class="bar">
     <a class="brand" href="index.html"><img src="images/logo.png" alt="" onerror="this.remove()"><span>__UIR_5fc4c894f0__</span></a>
     <a class="back" href="index.html">__UIR_9f018e1899__</a>
@@ -21,60 +23,58 @@
       </div>
 
       <form id="login" class="on" novalidate>
-        <label class="l" for="l-email">Email</label>
-        <div class="field"><input id="l-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
-        <label class="l" for="l-pass">__UIR_cb1a2074b3__</label>
+        <div class="field"><label class="l" for="l-email">Email</label><input id="l-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
         <div class="field">
+          <label class="l" for="l-pass">__UIR_cb1a2074b3__</label>
           <input id="l-pass" type="password" placeholder="__UIR_2dc800c0ed__" autocomplete="current-password">
           <button type="button" class="eye" data-eye="l-pass" aria-label="__UIR_440880227a__"></button>
         </div>
         <div class="row">
-          <label><input type="checkbox" id="remember"> __UIR_53577b289a__</label>
-          <button type="button" class="lnk" id="forgot">__UIR_68fe420722__</button>
+          <label class="chk"><input type="checkbox" id="remember"> __UIR_53577b289a__</label>
+          <button type="button" class="link" id="forgot">__UIR_68fe420722__</button>
         </div>
-        <div class="err" id="l-err" role="alert"></div>
+        <div class="msg" id="l-err" role="alert"></div>
         <button class="submit" type="submit">__UIR_f584775e1c__</button>
-        <div class="or"><span>__UIR_e844e92cbb__</span></div>
-        <button class="guest" type="button" id="guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>__UIR_1bae756034__</button>
-        <div class="hint">__UIR_2d3fc0364b__</div>
+        <div class="or">__UIR_e844e92cbb__</div>
+        <button class="guest" type="button" id="guest">__UIR_1bae756034__</button>
+        <p class="note">__UIR_2d3fc0364b__</p>
       </form>
 
       <form id="register" novalidate>
         <h2>__UIR_780dee79c5__</h2>
-        <div class="lead">__UIR_9dbb73e3e5__</div>
-        <label class="l" for="r-name">__UIR_1fa90de1c8__</label>
-        <div class="field"><input id="r-name" type="text" placeholder="__UIR_1959fbf06b__" autocomplete="name"></div>
-        <label class="l" for="r-phone">__UIR_822f9fd9ba__</label>
-        <div class="field"><input id="r-phone" type="tel" placeholder="+380 __ ___ __ __" autocomplete="tel"></div>
-        <label class="l" for="r-email">Email</label>
-        <div class="field"><input id="r-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
-        <label class="l" for="r-pass">__UIR_cb1a2074b3__</label>
+        <p class="lead">__UIR_9dbb73e3e5__</p>
+        <div class="field"><label class="l" for="r-name">__UIR_1fa90de1c8__</label><input id="r-name" type="text" placeholder="__UIR_1959fbf06b__" autocomplete="name"></div>
+        <div class="field"><label class="l" for="r-phone">__UIR_822f9fd9ba__</label><input id="r-phone" type="tel" placeholder="+380 __ ___ __ __" autocomplete="tel"></div>
+        <div class="field"><label class="l" for="r-email">Email</label><input id="r-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
         <div class="field">
+          <label class="l" for="r-pass">__UIR_cb1a2074b3__</label>
           <input id="r-pass" type="password" minlength="8" placeholder="__UIR_a9a454f4b0__" autocomplete="new-password">
           <button type="button" class="eye" data-eye="r-pass" aria-label="__UIR_440880227a__"></button>
         </div>
-        <label class="l" for="r-pass2">__UIR_5a5dbb5a5d__</label>
         <div class="field">
+          <label class="l" for="r-pass2">__UIR_5a5dbb5a5d__</label>
           <input id="r-pass2" type="password" placeholder="__UIR_5a5dbb5a5d__" autocomplete="new-password">
           <button type="button" class="eye" data-eye="r-pass2" aria-label="__UIR_440880227a__"></button>
         </div>
         <label class="terms"><input type="checkbox" id="r-terms"> __UIR_8be4b5f73a__</label>
-        <div class="err" id="r-err" role="alert"></div>
+        <div class="msg" id="r-err" role="alert"></div>
         <button class="submit" type="submit">__UIR_f94413c504__</button>
-        <div class="sw">__UIR_d05f0cf683__ <button type="button" id="to-login">__UIR_f584775e1c__</button></div>
+        <p class="sw">__UIR_d05f0cf683__ <button type="button" id="to-login">__UIR_f584775e1c__</button></p>
       </form>
-
-      <div class="links"><span>__UIR_53b09cdc64__</span><span>__UIR_a398555ccc__</span><span>__UIR_dca43e30fc__</span></div>
     </div>
+
+    <footer class="login-foot">
+      <nav class="links"><a href="index.html">__UIR_53b09cdc64__</a><a href="index.html">__UIR_a398555ccc__</a><a href="index.html">__UIR_dca43e30fc__</a></nav>
+      <p class="copy">__UIR_1814e13a6b__</p>
+    </footer>
   </main>
-  <footer class="foot">__UIR_1814e13a6b__</footer>
 
   <script src="config.js"></script>
   <script src="ui-resources.js"></script>
   <script src="ui-resources.uk-UA.js"></script>
   <script src="app.js"></script>
   <script>
-    const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
     document.querySelectorAll(".eye").forEach(b => b.innerHTML = EYE);
 
     const params = new URLSearchParams(location.search);
@@ -90,7 +90,11 @@
     if (signedInUser) location.replace(destinationFor(signedInUser));
 
     function setTab(name) {
-      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+      document.querySelectorAll(".tab").forEach(t => {
+        const on = t.dataset.tab === name;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-selected", on);
+      });
       document.getElementById("login").classList.toggle("on", name === "login");
       document.getElementById("register").classList.toggle("on", name === "register");
       document.title = (name === "login" ? uiResources.text("auto.f3414839a0") : uiResources.text("auto.04bd13f4e1")) + uiResources.text("auto.08048f2ace");
