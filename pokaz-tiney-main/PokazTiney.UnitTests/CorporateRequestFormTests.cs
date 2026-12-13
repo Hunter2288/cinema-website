@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -10,6 +11,16 @@ namespace PokazTiney.UnitTests;
 
 public class CorporateRequestFormTests
 {
+    [Fact]
+    public void Create_ExposesCanonicalRequestsApiRoute()
+    {
+        var routes = typeof(CorporateRequestsController).GetMethod(nameof(CorporateRequestsController.Create))!
+            .GetCustomAttributes<Microsoft.AspNetCore.Mvc.HttpPostAttribute>()
+            .Select(attribute => attribute.Template);
+
+        Assert.Contains("~/api/requests", routes);
+    }
+
     [Fact]
     public async Task Create_RequiresAddressForCustomLocation()
     {

@@ -77,8 +77,9 @@ public class CorporateRequestsController : ControllerBase
         catch (FormatException) { return false; }
     }
 
-    // POST: api/corporaterequests
+    // POST: api/requests (canonical) and api/corporaterequests (legacy frontend route)
     [HttpPost]
+    [HttpPost("~/api/requests")]
     public async Task<IActionResult> Create(CreateCorporateRequest dto, CancellationToken ct)
     {
         var name = dto.Name?.Trim() ?? "";
