@@ -20,6 +20,66 @@ public class OrderCancellationTests
     }
 
     [Fact]
+    public async Task Cancel_RequestsFullCardRefundAndStoresSuccessfulResult()
+    {
+        await using var fixture = await CreateOrderAsync(DateTime.UtcNow.AddHours(4));
+        var gateway = new TestRefundGateway();
+        var result = await Controller(fixture, new TestEmailSender(), gateway)
+            .Cancel("PT-CANCEL", new CancelOrderRequest("guest@example.com"), CancellationToken.None);
+
+        Assert.IsType<NoContentResult>(result);
+        var refund = Assert.Single(fixture.Db.RefundRequests);
+        Assert.Equal(RefundRequestStatus.Succeeded, refund.Status);
+        Assert.Equal(105m, refund.Amount);
+        Assert.Equal("UAH", refund.Currency);
+        Assert.Equal("test-payment-id", refund.ProviderPaymentId);
+        Assert.Equal(1, gateway.CallCount);
+        Assert.Equal("2417662437", gateway.PaymentReference);
+    }
+
+    [Fact]
+    public async Task Cancel_LeavesRefundPendingAndNotifiesActiveAdminsWhenGatewayFails()
+    {
+        await using var fixture = await CreateOrderAsync(DateTime.UtcNow.AddHours(4));
+        fixture.Db.Users.Add(new User { Id = 2, Email = "admin@example.com", PasswordHash = "", Role = UserRole.Admin });
+        await fixture.Db.SaveChangesAsync();
+        var sender = new TestEmailSender();
+        var gateway = new TestRefundGateway(new RefundGatewayResult(false, Error: "Gateway unavailable"));
+
+        var result = await Controller(fixture, sender, gateway)
+            .Cancel("PT-CANCEL", new CancelOrderRequest("guest@example.com"), CancellationToken.None);
+
+        Assert.IsType<NoContentResult>(result);
+        var refund = Assert.Single(fixture.Db.RefundRequests);
+        Assert.Equal(RefundRequestStatus.Pending, refund.Status);
+        Assert.Equal("Gateway unavailable", refund.LastError);
+        Assert.Equal(1, sender.SendCount);
+        Assert.Equal("admin@example.com", sender.LastRecipient);
+    }
+
+    [Fact]
+    public async Task Cancel_LeavesRefundPendingAndDoesNotCallGatewayWithoutPaymentReference()
+    {
+        await using var fixture = await CreateOrderAsync(DateTime.UtcNow.AddHours(4));
+        var ticket = Assert.Single(fixture.Db.Tickets);
+        ticket.PaymentReference = null;
+        fixture.Db.Users.Add(new User { Id = 2, Email = "admin@example.com", PasswordHash = "", Role = UserRole.Admin });
+        await fixture.Db.SaveChangesAsync();
+        var sender = new TestEmailSender();
+        var gateway = new TestRefundGateway();
+
+        var result = await Controller(fixture, sender, gateway)
+            .Cancel("PT-CANCEL", new CancelOrderRequest("guest@example.com"), CancellationToken.None);
+
+        Assert.IsType<NoContentResult>(result);
+        var refund = Assert.Single(fixture.Db.RefundRequests);
+        Assert.Equal(RefundRequestStatus.Pending, refund.Status);
+        Assert.Contains("transaction ID", refund.LastError);
+        Assert.Equal(0, gateway.CallCount);
+        Assert.Equal(1, sender.SendCount);
+    }
+
+    [Fact]
     public async Task Cancel_RejectsOrderWithinTwoHoursOfSession()
     {
         await using var fixture = await CreateOrderAsync(DateTime.UtcNow.AddHours(1).AddMinutes(59));
@@ -58,19 +118,28 @@ public class OrderCancellationTests
             Status = TicketStatus.Paid,
             OrderNumber = "PT-CANCEL",
             ContactEmail = "guest@example.com",
-            PaymentMethod = "card"
+            PaymentMethod = "card",
+            PaymentReference = "2417662437",
+            Price = 100m
         });
         await fixture.Db.SaveChangesAsync();
         return fixture;
     }
 
-    private static OrdersController Controller(SqliteAppDbFixture fixture) => new(fixture.Db, new TestEmailSender())
+    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender? sender = null, TestRefundGateway? gateway = null) => new(fixture.Db, sender ?? new TestEmailSender(), gateway ?? new TestRefundGateway())
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
 
     private sealed class TestEmailSender : IEmailSender
     {
-        public Task<bool> SendAsync(string recipient, string subject, string htmlBody, CancellationToken ct) => Task.FromResult(true);
+        public int SendCount { get; private set; }
+        public string? LastRecipient { get; private set; }
+        public Task<bool> SendAsync(string recipient, string subject, string htmlBody, CancellationToken ct)
+        {
+            SendCount++;
+            LastRecipient = recipient;
+            return Task.FromResult(true);
+        }
     }
 }

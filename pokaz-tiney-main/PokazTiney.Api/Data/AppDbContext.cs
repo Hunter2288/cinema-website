@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
     public DbSet<TicketStatusHistory> TicketStatusHistory => Set<TicketStatusHistory>();
     public DbSet<EmailOutboxMessage> EmailOutbox => Set<EmailOutboxMessage>();
+    public DbSet<RefundRequest> RefundRequests => Set<RefundRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +54,13 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<EmailOutboxMessage>().Property(m => m.Status).HasMaxLength(16);
         modelBuilder.Entity<EmailOutboxMessage>().Property(m => m.LastError).HasMaxLength(2000);
         modelBuilder.Entity<EmailOutboxMessage>().HasIndex(m => new { m.Status, m.NextAttemptAt });
+        modelBuilder.Entity<RefundRequest>().HasIndex(r => r.OrderNumber).IsUnique();
+        modelBuilder.Entity<RefundRequest>().Property(r => r.OrderNumber).HasMaxLength(64);
+        modelBuilder.Entity<RefundRequest>().Property(r => r.Provider).HasMaxLength(32);
+        modelBuilder.Entity<RefundRequest>().Property(r => r.Currency).HasMaxLength(3);
+        modelBuilder.Entity<RefundRequest>().Property(r => r.ProviderPaymentId).HasMaxLength(64);
+        modelBuilder.Entity<RefundRequest>().Property(r => r.LastError).HasMaxLength(1000);
+        modelBuilder.Entity<Ticket>().Property(t => t.PaymentReference).HasMaxLength(64);
 
     }
 }

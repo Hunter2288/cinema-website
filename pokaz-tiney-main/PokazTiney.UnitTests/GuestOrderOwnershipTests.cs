@@ -73,7 +73,7 @@ public class GuestOrderOwnershipTests
         var claims = new List<Claim>();
         if (userId is not null) claims.Add(new Claim(ClaimTypes.NameIdentifier, userId));
         if (email is not null) claims.Add(new Claim(ClaimTypes.Name, email));
-        return new OrdersController(db, new TestEmailSender())
+        return new OrdersController(db, new TestEmailSender(), new TestRefundGateway())
         {
             ControllerContext = new ControllerContext
             {

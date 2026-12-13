@@ -82,11 +82,13 @@ public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly IEmailSender _emailSender;
+    private readonly IRefundGateway _refundGateway;
 
-    public OrdersController(AppDbContext context, IEmailSender emailSender)
+    public OrdersController(AppDbContext context, IEmailSender emailSender, IRefundGateway refundGateway)
     {
         _context = context;
         _emailSender = emailSender;
+        _refundGateway = refundGateway;
     }
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
@@ -499,8 +501,59 @@ public class OrdersController : ControllerBase
         if (sessionStart - DateTime.UtcNow < TimeSpan.FromHours(2))
             return Conflict("Скасувати замовлення можна не пізніше ніж за 2 години до початку сеансу.");
 
-        foreach (var t in tickets) t.Status = TicketStatus.Cancelled;
-        await _context.SaveChangesAsync(ct);
+        var paidCardTickets = tickets.All(t => t.Status == TicketStatus.Paid && t.PaymentMethod == "card")
+            ? tickets
+            : [];
+        RefundRequest? refund = null;
+        if (paidCardTickets.Count > 0)
+        {
+            var subtotal = paidCardTickets.Sum(t => t.Price - t.Discount);
+            var fee = Math.Round(subtotal * TicketHolds.FeeRate, 0, MidpointRounding.AwayFromZero);
+            refund = new RefundRequest
+            {
+                OrderNumber = number,
+                Amount = subtotal + fee,
+                Currency = "UAH",
+                CreatedAt = DateTime.UtcNow
+            };
+        }
+
+        await using (var transaction = await _context.Database.BeginTransactionAsync(ct))
+        {
+            foreach (var t in tickets) t.Status = TicketStatus.Cancelled;
+            if (refund is not null) _context.RefundRequests.Add(refund);
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        if (refund is not null)
+        {
+            var paymentReferences = paidCardTickets.Select(t => t.PaymentReference).Distinct(StringComparer.Ordinal).ToArray();
+            var result = paymentReferences.Length == 1 && !string.IsNullOrWhiteSpace(paymentReferences[0])
+                ? await _refundGateway.RefundAsync(number, paymentReferences[0]!, refund.Amount, refund.Currency,
+                    tickets[0].ContactEmail, CancellationToken.None)
+                : new RefundGatewayResult(false, Error: "The order has no single recorded payment transaction ID.");
+            if (result.Succeeded)
+            {
+                refund.Status = RefundRequestStatus.Succeeded;
+                refund.ProviderPaymentId = result.PaymentId;
+                refund.CompletedAt = DateTime.UtcNow;
+            }
+            else
+            {
+                refund.LastError = result.Error is { Length: > 1000 } error ? error[..1000] : result.Error;
+                var now = DateTime.UtcNow;
+                var admins = await _context.Users
+                    .Where(u => u.Role == UserRole.Admin && (!u.LockoutEnd.HasValue || u.LockoutEnd <= now))
+                    .Select(u => u.Email)
+                    .ToListAsync(CancellationToken.None);
+                var notice = EmailTemplates.RefundPending(number, refund.Amount, result.Error);
+                foreach (var admin in admins.Distinct(StringComparer.OrdinalIgnoreCase))
+                    await _emailSender.SendAsync(admin, notice.Subject, notice.Html, CancellationToken.None);
+            }
+
+            await _context.SaveChangesAsync(CancellationToken.None);
+        }
         return NoContent();
     }
 }

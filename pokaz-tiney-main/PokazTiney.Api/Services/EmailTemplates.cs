@@ -37,4 +37,12 @@ public static class EmailTemplates
         var body = $"<p>Надійшла нова заявка на мобільний показ.</p><p>Номер: {number}<br>Дата: {desiredDate:dd.MM.yyyy HH:mm}<br>Глядачів: {guestsCount}<br>Локація: {safeLocation}<br>Фільм: {safeMovie}</p>";
         return (subject, body);
     }
+
+    public static (string Subject, string Html) RefundPending(string orderNumber, decimal amount, string? error)
+    {
+        var safeOrder = HtmlEncoder.Default.Encode(orderNumber);
+        var safeError = HtmlEncoder.Default.Encode(string.IsNullOrWhiteSpace(error) ? "LiqPay did not confirm the refund." : error);
+        return ($"Потрібна перевірка повернення коштів: {safeOrder}",
+            $"<p>Автоматичне повернення для замовлення <b>{safeOrder}</b> очікує перевірки.</p><p>Сума: {amount:0.00} UAH</p><p>Відповідь шлюзу: {safeError}</p>");
+    }
 }

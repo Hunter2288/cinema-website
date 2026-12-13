@@ -38,7 +38,7 @@ public class OwnerAccessTests
     public async Task ListOrders_ForbidsAnotherUsersId()
     {
         await using var fixture = await SqliteAppDbFixture.CreateAsync();
-        var controller = new OrdersController(fixture.Db, new TestEmailSender()) { ControllerContext = ContextFor("1") };
+        var controller = new OrdersController(fixture.Db, new TestEmailSender(), new TestRefundGateway()) { ControllerContext = ContextFor("1") };
 
         var result = await controller.List(2, CancellationToken.None);
 
@@ -58,7 +58,7 @@ public class OwnerAccessTests
             new Ticket { Id = 1, Session = session, UserId = 1, SeatNumber = "1-1", Status = TicketStatus.Paid, OrderNumber = "PT-ONE" },
             new Ticket { Id = 2, Session = session, UserId = 2, SeatNumber = "1-2", Status = TicketStatus.Paid, OrderNumber = "PT-TWO" });
         await fixture.Db.SaveChangesAsync();
-        var controller = new OrdersController(fixture.Db, new TestEmailSender()) { ControllerContext = ContextFor("1") };
+        var controller = new OrdersController(fixture.Db, new TestEmailSender(), new TestRefundGateway()) { ControllerContext = ContextFor("1") };
 
         var result = await controller.List(1, CancellationToken.None);
 
