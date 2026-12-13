@@ -83,12 +83,14 @@ public class OrdersController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IEmailSender _emailSender;
     private readonly IRefundGateway _refundGateway;
+    private readonly IOrderPaymentGateway _paymentGateway;
 
-    public OrdersController(AppDbContext context, IEmailSender emailSender, IRefundGateway refundGateway)
+    public OrdersController(AppDbContext context, IEmailSender emailSender, IRefundGateway refundGateway, IOrderPaymentGateway paymentGateway)
     {
         _context = context;
         _emailSender = emailSender;
         _refundGateway = refundGateway;
+        _paymentGateway = paymentGateway;
     }
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
@@ -462,6 +464,22 @@ public class OrdersController : ControllerBase
             return BadRequest("Оберіть спосіб оплати.");
 
         var email = dto.Email?.Trim().ToLowerInvariant();
+        var activeTickets = tickets.Where(t => t.Status != TicketStatus.Cancelled).ToList();
+        OrderPaymentResult? payment = null;
+        if (method != "onsite")
+        {
+            var subtotal = activeTickets.Sum(t => t.Price - t.Discount);
+            var fee = Math.Round(subtotal * TicketHolds.FeeRate, 0, MidpointRounding.AwayFromZero);
+            payment = await _paymentGateway.PayAsync(number, method, subtotal + fee, "UAH", email, ct);
+            if (!payment.Succeeded)
+                return new ContentResult
+                {
+                    Content = payment.Error ?? "Оплату відхилено. Спробуйте ще раз.",
+                    ContentType = "text/plain; charset=utf-8",
+                    StatusCode = StatusCodes.Status402PaymentRequired
+                };
+        }
+
         var shouldSendTicketEmail = method != "onsite" && tickets.Any(t => t.Status != TicketStatus.Paid);
         foreach (var t in tickets.Where(t => t.Status != TicketStatus.Cancelled))
         {
@@ -471,6 +489,7 @@ public class OrdersController : ControllerBase
             {
                 t.Status = TicketStatus.Paid;
                 t.PaidAt = DateTime.UtcNow;
+                t.PaymentReference = payment?.PaymentReference;
             }
         }
 

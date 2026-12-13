@@ -126,7 +126,7 @@ public class OrderCancellationTests
         return fixture;
     }
 
-    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender? sender = null, TestRefundGateway? gateway = null) => new(fixture.Db, sender ?? new TestEmailSender(), gateway ?? new TestRefundGateway())
+    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender? sender = null, TestRefundGateway? gateway = null) => new(fixture.Db, sender ?? new TestEmailSender(), gateway ?? new TestRefundGateway(), new TestOrderPaymentGateway())
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
