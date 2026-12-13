@@ -123,7 +123,14 @@ document.querySelectorAll(".eye").forEach(b => b.innerHTML = EYE);
 const params = new URLSearchParams(location.search);
 const nextRaw = params.get("next") || "";
 const next = /^[\w.-]+\.html(\?[\w=&.%-]*)?$/.test(nextRaw) ? nextRaw : "index.html";
-if (currentUser()) location.replace(next);
+function destinationFor(user) {
+  if (next !== "index.html") return next;
+  if (user.role === "Admin") return "admin-movies.html";
+  if (user.role === "Manager") return "manager.html";
+  return next;
+}
+const signedInUser = currentUser();
+if (signedInUser) location.replace(destinationFor(signedInUser));
 
 function setTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
@@ -162,7 +169,7 @@ async function submit(form, errEl, url, body, remember) {
     const user = response.user || response;
     if (response.accessToken) user.accessToken = response.accessToken;
     saveUser(user, remember);
-    location.href = next;
+    location.href = destinationFor(user);
   } catch (e) {
     errEl.textContent = e.status
       ? (e.detail || uiResources.text("auto.4ed9e052aa"))
