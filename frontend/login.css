@@ -486,7 +486,7 @@ header.bar .back:hover { color: #fff; }
   min-height: 48px;
   flex: 0 0 48px;
   border-color: #b8203c;
-  border-radius: 0;
+  border-radius: 10px;
   color: #fff;
   font-size: 14px;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
@@ -500,31 +500,115 @@ header.bar .back:hover { color: #fff; }
   line-height: 16px;
 }
 #register {
-  padding: 28px 32px 24px;
+  padding: 22px 22px 16px;
 }
-#register .field { margin-bottom: 14px; }
-#register label.l { color: #d4d4d4; font-size: 14px; }
+#register h2 {
+  margin: 0 0 4px;
+  color: #f5f5f5;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 27px;
+}
+#register .lead {
+  margin: 0 0 14px;
+  color: #8c8c8c;
+  font-size: 13px;
+  line-height: 18px;
+}
+#register .field {
+  height: 78px;
+  margin: 0 0 14px;
+}
+#register label.l {
+  height: 20px;
+  margin: 0 0 8px;
+  color: #d4d4d4;
+  font-size: 14px;
+  line-height: 20px;
+}
 #register input[type="text"],
 #register input[type="email"],
 #register input[type="password"],
 #register input[type="tel"] {
-  height: 44px;
+  height: 50px;
+  padding: 0 42px 0 16px;
   border: 1px solid rgba(31, 31, 112, .72);
   border-radius: 8px;
   background: rgba(64, 64, 97, .58);
-  font-size: 15px;
+  color: #f5f5f5;
+  font-size: 16px;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
-#register .terms { color: #a3a3a3; font-size: 12px; }
+#register input::placeholder { color: #adaebc; opacity: 1; }
+#register input:focus {
+  border-color: #df2144;
+  background: rgba(64, 64, 97, .76);
+  box-shadow: 0 0 0 3px rgba(223, 33, 68, .14);
+  outline: none;
+}
+#register .eye { top: 53px; right: 12px; color: #df2144; }
+#register .terms {
+  min-height: 18px;
+  margin: 0 0 14px;
+  color: #b8b8b8;
+  font-size: 11px;
+  line-height: 18px;
+}
 #register .terms input { accent-color: #df2144; }
+#register .msg { min-height: 0; margin: 0; }
+#register .msg:not(:empty) { min-height: 16px; margin: -8px 0 8px; }
 #register .submit {
   height: 48px;
+  min-height: 48px;
   border: 1px solid #df2144;
   border-radius: 8px;
   background: #df2144;
   font-size: 15px;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
-#register .sw { color: #8c8c8c; font-size: 12px; }
+#register .submit:hover { border-color: #f23859; background: #f23859; box-shadow: 0 6px 18px rgba(223, 33, 68, .2); }
+#register .submit:active { transform: translateY(1px); }
+#register .sw { margin: 12px 0 0; color: #b8b8b8; font-size: 12px; line-height: 18px; }
 #register .sw button { color: #df2144; }
+#register .register-note {
+  margin: 8px 0 0;
+  color: #8c8c8c;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.login-card.registering {
+  width: min(364px, 100%);
+  max-width: 364px;
+  height: 768px;
+  min-height: 768px;
+}
+#login { display: none; }
+#login.on { display: flex; }
+.login-wrap.registering {
+  min-height: calc(100vh - 80px);
+  padding: 0 16px 17px;
+}
+.login-wrap.registering .login-card { margin-top: -23px; }
+.login-wrap.registering .login-foot { margin-top: 46px; }
+.login-card #login.on,
+.login-card #register.on {
+  animation: login-panel-enter .28s cubic-bezier(.2, .7, .3, 1) both;
+}
+#register .field { animation: register-field-enter .32s cubic-bezier(.2, .7, .3, 1) both; }
+#register .field:nth-of-type(1) { animation-delay: 40ms; }
+#register .field:nth-of-type(2) { animation-delay: 75ms; }
+#register .field:nth-of-type(3) { animation-delay: 110ms; }
+#register .field:nth-of-type(4) { animation-delay: 145ms; }
+#register .field:nth-of-type(5) { animation-delay: 180ms; }
+@keyframes login-panel-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes register-field-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .login-foot {
   width: min(384px, 100%);
   margin-top: 14px;
@@ -545,4 +629,20 @@ header.bar .back:hover { color: #fff; }
   #login .row { font-size: 12px; }
   #login .link { font-size: 12px; }
   #register { padding-right: 24px; padding-left: 24px; }
+  .login-card.registering { width: min(364px, 100%); }
+  .login-wrap.registering { padding: 24px 16px 28px; }
+  .login-wrap.registering .login-card { margin-top: 0; }
+  .login-wrap.registering .login-foot { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-card #login.on,
+  .login-card #register.on,
+  #register .field { animation: none; }
+  .tab,
+  #login input,
+  #login .submit,
+  #login .guest,
+  #register input,
+  #register .submit,
+  .login-foot .links a { transition: none; }
 }

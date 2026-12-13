@@ -60,12 +60,13 @@
         <div class="msg" id="r-err" role="alert"></div>
         <button class="submit" type="submit">__UIR_f94413c504__</button>
         <p class="sw">__UIR_d05f0cf683__ <button type="button" id="to-login">__UIR_f584775e1c__</button></p>
+        <p class="register-note">__UIR_c4e738a09d__</p>
       </form>
     </div>
 
     <footer class="login-foot">
       <nav class="links"><a href="index.html">__UIR_53b09cdc64__</a><a href="index.html">__UIR_a398555ccc__</a><a href="index.html">__UIR_dca43e30fc__</a></nav>
-      <p class="copy">__UIR_1814e13a6b__</p>
+      <p class="copy">© 2026 Показ тіней. Усі права захищено.</p>
     </footer>
   </main>
 
@@ -98,6 +99,7 @@
       document.getElementById("login").classList.toggle("on", name === "login");
       document.getElementById("register").classList.toggle("on", name === "register");
       document.querySelector(".login-card").classList.toggle("registering", name === "register");
+      document.querySelector(".login-wrap").classList.toggle("registering", name === "register");
       document.title = (name === "login" ? uiResources.text("auto.f3414839a0") : uiResources.text("auto.04bd13f4e1")) + uiResources.text("auto.08048f2ace");
     }
     document.querySelectorAll(".tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
