@@ -1,202 +1,136 @@
-# Показ Тіней: база даних
+# «Показ Тіней» — кінотеатр просто неба
 
-Microsoft SQL Server. Тут усе, що потрібно, щоб розгорнути базу `PokazTiney` з тестовими даними на новому комп'ютері.
+Вебзастосунок для перегляду фільмів і сеансів, бронювання місць, купівлі квитків та керування кінопоказами. Інтерфейс написаний на HTML, CSS і JavaScript; API — на ASP.NET Core 10; основна база даних — Microsoft SQL Server.
 
-## Предметна область
+## Можливості
 
-«Показ Тіней» це платформа для організації та відвідування кінопоказів у кінотеатрі, на відкритих майданчиках міста (парк, набережна, дах) і в закритому форматі (приватні заявки).
+- Каталог фільмів, сторінки фільмів і розклад сеансів.
+- Реєстрація та вхід, профіль користувача, відгуки й історія квитків.
+- Вибір місць із тимчасовим резервуванням перед оформленням замовлення.
+- Замовлення квитків, промокоди, скасування та керування замовленнями.
+- Адмін-панель для фільмів, сеансів, замовлень, запитів і ролей.
+- Заявки на приватні покази та менеджерський процес їх опрацювання.
+- API health endpoint, журналювання помилок і сповіщення про їхню частоту.
 
-- **Глядач / гість** переглядає каталог і розклад, бронює місця на схемі залу, оплачує квитки, залишає відгуки, керує профілем.
-- **Організатор / адміністратор** наповнює каталог фільмів і сеансів, опрацьовує заявки на приватні покази.
+> Інтеграція онлайн-оплати карткою зараз вимкнена: API використовує шлюз, який повертає повідомлення про недоступність оплати. Не вводьте реальні платіжні дані.
 
-Бізнес-правила:
-- одне місце на сеанс продається один раз (скасований квиток місце звільняє);
-- місця утримуються 10 хвилин після переходу до оплати;
-- зал: 5 рядів по 8 місць, ряд 5 це VIP (надбавка 50 грн), сервісний збір 5%;
-- фільми з майбутньою датою виходу показуються лише в «Скоро у прокаті» й не бронюються;
-- відгуки можуть залишати лише зареєстровані користувачі.
+## Структура репозиторію
 
-## Схема даних
-
-```mermaid
-erDiagram
-    USERS ||--o{ TICKETS : "купує"
-    USERS ||--o{ REVIEWS : "пише"
-    USERS ||--o{ CORPORATE_REQUESTS : "подає"
-    MOVIES ||--o{ SESSIONS : "показується"
-    MOVIES ||--o{ REVIEWS : "має"
-    MOVIES ||--o{ CORPORATE_REQUESTS : "обирається"
-    SESSIONS ||--o{ TICKETS : "продає"
-
-    USERS { int Id PK
-            string Email UK
-            string PasswordHash
-            int Role }
-    MOVIES { int Id PK
-             string Title
-             string Genre
-             int DurationMinutes
-             float Rating
-             datetime ReleaseDate }
-    SESSIONS { int Id PK
-               int MovieId FK
-               datetime StartTime
-               string Location
-               string Hall
-               decimal Price }
-    TICKETS { int Id PK
-              int SessionId FK
-              int UserId FK
-              string SeatNumber
-              int Status
-              string OrderNumber }
-    REVIEWS { int Id PK
-              int MovieId FK
-              int UserId FK
-              int Rating
-              string Text }
-    CORPORATE_REQUESTS { int Id PK
-                         int MovieId FK
-                         int UserId FK
-                         int GuestsCount
-                         int Status }
-```
-
-Кодування полів-переліків:
-- `Users.Role`: 0 Viewer, 1 Manager, 2 Admin;
-- `Tickets.Status`: 0 Pending, 1 Paid, 2 Cancelled;
-- `CorporateRequests.Status`: 0 New, 1 UnderReview, 2 Confirmed, 3 Rejected.
-
-## Файли
-
-| Файл | Призначення |
+| Шлях | Що містить |
 |---|---|
-| `01_schema.sql` | створює базу `PokazTiney` і всі таблиці, ключі та індекси (можна запускати повторно) |
-| `02_seed.sql` | демо-глядачі, 21 фільм, відгуки (якщо дані вже є, нічого не робить) |
-| `03_generate_sessions.sql` | розклад на 7 днів уперед; **запускайте повторно, коли розклад застаріє** |
-
-Скрипти мають бути збережені в UTF-8 **з BOM**, інакше українські літери зламаються. Зазвичай після клонування репозиторію нічого міняти не треба.
+| `frontend/` | Сторінки, стилі, JavaScript, зображення та перевірки інтерфейсу |
+| `pokaz-tiney-main/PokazTiney.Api/` | ASP.NET Core API, контролери, моделі, сервіси та міграції EF Core |
+| `pokaz-tiney-main/PokazTiney.UnitTests/` | Модульні та інтеграційні тести API |
+| `database/` | SQL Server: схема, початкові дані, генератор сеансів, міграційні SQL-скрипти, резервне копіювання |
+| `load-tests/` | Сценарії навантажувальних перевірок k6 |
+| `docs/` | Налаштування CI, розгортання, робочий процес і матеріали для staging |
+| `.github/workflows/` | GitHub Actions для збірки та тестів |
 
 ## Вимоги
 
-- Microsoft SQL Server 2019 або новіший: підходить безкоштовний **SQL Server Express** (або Docker-образ, див. нижче);
-- SSMS або Azure Data Studio, або консольна утиліта `sqlcmd`;
-- для запуску API: .NET 10 SDK.
+- .NET 10 SDK.
+- SQL Server 2019 або новіший (наприклад, SQL Server Express або SQL Server у Docker).
+- Для сторінок — локальний статичний вебсервер, наприклад Live Server у VS Code.
+- Для навантажувальних сценаріїв — k6 (необов’язково).
 
-> Про LocalDB. Якщо `(localdb)\MSSQLLocalDB` видає помилку 52, LocalDB не встановлено. Поставте її через Visual Studio Installer або використайте SQL Server Express.
+## Запуск локально
 
-## Варіант A: SQL-скрипти (SSMS або sqlcmd)
+### 1. Підготувати базу даних
 
-**SSMS / Azure Data Studio:** підключіться до свого сервера, відкрийте й виконайте по черзі `01_schema.sql`, `02_seed.sql`, `03_generate_sessions.sql` (кнопка Execute, F5).
-
-**sqlcmd (PowerShell, з кореня репозиторію):**
-
-```powershell
-$srv = ".\SQLEXPRESS"      # або "localhost", "(localdb)\MSSQLLocalDB"
-sqlcmd -S $srv -E -C -b -f 65001 -i database\01_schema.sql
-sqlcmd -S $srv -E -C -b -f 65001 -i database\02_seed.sql
-sqlcmd -S $srv -E -C -b -f 65001 -i database\03_generate_sessions.sql
-```
-
-`-E` це вхід за обліковим записом Windows, `-C` довіряти сертифікату сервера, `-f 65001` читати файл як UTF-8.
-
-## Варіант Б: через EF Core міграції
-
-Підходить, якщо на комп'ютері є .NET SDK. Схему створюють міграції проєкту, дані та розклад додають скрипти.
+API у середовищі Development використовує SQL Server. Створіть базу та таблиці EF Core міграціями. Задайте рядок підключення через User Secrets:
 
 ```powershell
-dotnet tool install --global dotnet-ef        # один раз
-cd PokazTiney.Api
+cd pokaz-tiney-main/PokazTiney.Api
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:Default" "Server=.\SQLEXPRESS;Database=PokazTiney;Trusted_Connection=True;TrustServerCertificate=True"
 dotnet ef database update
-cd ..
-sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i database\02_seed.sql
-sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i database\03_generate_sessions.sql
 ```
 
-**Не змішуйте варіанти A і Б на одній базі.** База, створена скриптом `01_schema.sql`, не має історії міграцій, тож `dotnet ef database update` на ній видасть помилку «already exists». Для нової бази оберіть один шлях, а для переходу між ними спершу скиньте базу (див. нижче).
+Якщо `dotnet ef` ще не встановлено:
 
-## Docker (якщо SQL Server не встановлено)
+```powershell
+dotnet tool install --global dotnet-ef
+```
+
+Для SQL Server у Docker можна використати такий приклад. Замініть пароль на власний і не публікуйте його:
 
 ```powershell
 docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=Your_strong_Passw0rd" `
   -p 1433:1433 --name pokaz-sql -d mcr.microsoft.com/mssql/server:2022-latest
-
-docker cp database pokaz-sql:/tmp/database
-foreach ($f in "01_schema","02_seed","03_generate_sessions") {
-  docker exec pokaz-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Your_strong_Passw0rd" -C -b -f 65001 -i "/tmp/database/$f.sql"
-}
 ```
 
-## Підключення API до бази
-
-Рядок підключення читається з параметра `ConnectionStrings:Default`. **Не зберігайте пароль у репозиторії.** Найпростіше задати рядок через user-secrets:
+Тоді задайте підключення до `localhost,1433` замість `.\SQLEXPRESS`:
 
 ```powershell
-cd PokazTiney.Api
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Server=.\SQLEXPRESS;Database=PokazTiney;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=PokazTiney;User Id=sa;Password=Your_strong_Passw0rd;TrustServerCertificate=True"
 ```
 
-Приклади рядків:
-
-| Сервер | Рядок |
-|---|---|
-| SQL Server Express | `Server=.\SQLEXPRESS;Database=PokazTiney;Trusted_Connection=True;TrustServerCertificate=True` |
-| LocalDB | `Server=(localdb)\MSSQLLocalDB;Database=PokazTiney;Trusted_Connection=True;TrustServerCertificate=True` |
-| Docker | `Server=localhost,1433;Database=PokazTiney;User Id=sa;Password=Your_strong_Passw0rd;TrustServerCertificate=True` |
-
-Запуск:
+### 2. Запустити API
 
 ```powershell
-cd PokazTiney.Api
 dotnet run --launch-profile http
 ```
 
-## Перевірка
+Локальний API доступний за адресою `http://localhost:5289`; Swagger у Development — `http://localhost:5289/swagger`, перевірка стану — `http://localhost:5289/health`.
 
-```sql
-USE PokazTiney;
-SELECT COUNT(*) AS Movies   FROM dbo.Movies;     -- 21
-SELECT COUNT(*) AS Sessions FROM dbo.Sessions;   -- кілька сотень
-SELECT COUNT(*) AS Reviews  FROM dbo.Reviews;    -- 7
-```
+### 3. Запустити сайт
 
-У браузері: `http://localhost:5289/api/movies` має повернути список фільмів, а `http://localhost:5289/swagger` документацію API.
+Відкрийте `frontend/` через Live Server або інший статичний вебсервер. Для `localhost` файл `frontend/config.js` використовує API `http://localhost:5289/api`. Для іншого хоста адресу API можна задати через `window.APP_CONFIG.apiBaseUrl` перед завантаженням `config.js`.
 
-## Фронтенд
+Якщо браузер блокує запити з іншого origin, додайте точний origin фронтенду до `Cors:AllowedOrigins` у конфігурації API. Для локальної розробки дозволені HTTP-origin з `localhost`.
 
-Постери кладуться в `frontend/images/` (імена файлів збігаються з `Movies.PosterUrl`, наприклад `images/oppenheimer.jpg`). Сайт відкривайте через Live Server з папки `frontend`. Адреса API задається константою `API` на початку `frontend/app.js`.
+## Облікові записи та вхід
 
-## Облікові записи
+- Увійдіть на сторінці `frontend/login.html`; нового користувача можна зареєструвати там же.
+- Початкові записи глядачів зі скрипту `database/seed.sql` (наприклад, `oleksiy.k@example.com`, `maria.s@example.com`, `iryna.p@example.com`) потрібні для демонстраційних відгуків. У цих записів порожній `PasswordHash`, тому пароль для входу відсутній і ввійти під ними не можна.
+- Репозиторій не містить спільних тестових паролів або готового адміністративного акаунта. Паролі користувачів зберігаються як хеші, тож наявний пароль із бази даних відновити неможливо. Для власного акаунта скористайтеся відновленням пароля або попросіть адміністратора скинути його.
+- Щоб створити першого адміністратора, задайте для процесу API обидва параметри `AdminAccount__Email` і `AdminAccount__Password`. Пароль має містити щонайменше 12 символів. Наприклад, локально через User Secrets:
 
-- Демо-глядачі з `02_seed.sql` (`oleksiy.k@example.com` тощо) лише автори тестових відгуків, пароля в них немає, увійти під ними не можна.
-- Для роботи зареєструйтесь на сайті (`login.html`).
-- Зробити користувача адміністратором:
-  ```sql
-  UPDATE dbo.Users SET [Role] = 2 WHERE Email = N'your@email.com';
+  ```powershell
+  dotnet user-secrets set "AdminAccount:Email" "admin@example.com"
+  dotnet user-secrets set "AdminAccount:Password" "Власний-Довгий-Пароль-123!"
   ```
 
-## Оновити розклад
+  Після першого успішного запуску приберіть ці два bootstrap-секрети. Існуючий акаунт із заданою адресою не отримає новий пароль автоматично; якщо email уже належить не адміністратору, запуск зупиниться з помилкою.
+- Адміністраторами та менеджерами керують через **Адмін-панель → Доступи та ролі**. Не змінюйте ролі прямим редагуванням БД, якщо можна використати цей інтерфейс.
 
-Сеанси генеруються від дати запуску. Коли розклад застаріє, виконайте ще раз `03_generate_sessions.sql`: сеанси з проданими квитками залишаться, решта майбутніх перестворяться.
+## База даних і демонстраційні дані
 
-## Скинути базу
+`database/shema.sql` створює схему SQL Server, `database/seed.sql` додає початкових глядачів, фільми й відгуки, а `database/generate_sessions.sql` створює розклад на наступні сім днів. Скрипт початкових даних пропускає заповнення фільмів, якщо таблиця вже містить записи. Запускайте SQL-скрипти у SSMS або Azure Data Studio у такому порядку:
 
-```sql
-USE master;
-ALTER DATABASE PokazTiney SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-DROP DATABASE PokazTiney;
+1. `database/shema.sql`
+2. `database/seed.sql`
+3. `database/generate_sessions.sql`
+
+Для локального API рекомендовано застосовувати EF Core міграції (`dotnet ef database update`), а SQL-скрипти використовувати для відповідної ручної підготовки бази. Не застосовуйте обидва способи створення схеми до тієї самої порожньої бази.
+
+У Production використовуйте SQL Server і керуйте застосуванням міграцій окремо від запуску сайту. У середовищі `Staging` застосунок налаштований на SQLite, застосовує міграції під час старту й додає staging-дані. Докладніше про секрети, пошту, CORS і staging — у [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+Для резервної копії та відновлення дивіться `database/backup_pokaz_tiney.ps1` і `database/restore_pokaz_tiney_copy.ps1`. Спершу перевірте параметри й шляхи скриптів для вашого сервера.
+
+## Тести та CI
+
+Запустити тести й збірку локально:
+
+```powershell
+dotnet test pokaz-tiney-main/PokazTiney.slnx --configuration Release
 ```
-Потім повторіть розгортання з початку.
 
-## Типові проблеми
+GitHub Actions на push до `main` і `lab/devops-workflow`, а також для pull request до `main`, відновлює пакети, збирає solution у Release і запускає наявні тестові проєкти. Поточна CI перевірка не розгортає застосунок. Деталі — у [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md).
 
-| Проблема | Що робити |
-|---|---|
-| Error 52 / «Unable to locate a Local Database Runtime installation» | LocalDB не встановлено: поставте її або використайте SQL Server Express |
-| «Cannot open database requested by the login» | база ще не створена: виконайте `01_schema.sql` або `dotnet ef database update` |
-| Замість української кракозябри | збережіть `.sql` у UTF-8 з BOM, для `sqlcmd` додайте `-f 65001` |
-| «The ConnectionString property has not been initialized» | не задано `ConnectionStrings:Default` (див. user-secrets вище) |
-| Сайт показує «Не вдалося завантажити дані» | API не запущено, або порт у `frontend/app.js` не збігається з `launchSettings.json` |
-| На сайті порожній розклад | розклад застарів: виконайте `03_generate_sessions.sql` |
-| Сертифікат SQL Server не довіряється | додайте `TrustServerCertificate=True` у рядок підключення, а в `sqlcmd` ключ `-C` |
+У сценаріях k6 віддалений API вимкнений за замовчуванням. Дозволяйте його лише для ізольованого тестового середовища, встановивши `ALLOW_REMOTE_TEST_API=true`.
+
+## Конфігурація та безпека
+
+- Не додавайте рядки підключення, паролі, SMTP-дані чи платіжні ключі до Git. Для розробки використовуйте User Secrets, для хостингу — захищені змінні середовища.
+- Для розгорнутого API задайте `ConnectionStrings__Default`, дозволені origin через `ALLOWED_ORIGINS` або `Cors__AllowedOrigins`, а також потрібні SMTP-параметри. Перелік наведено у [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+- Ліміти запитів застосовуються до входу/реєстрації та відновлення пароля.
+- API має `GET /health`; endpoint перевіряє доступність бази даних.
+- CI не є автоматичним розгортанням; інструкції репозиторію описують необхідну конфігурацію хостингу.
+
+## Корисні посилання
+
+- [Налаштування розгортання](docs/DEPLOYMENT.md)
+- [Git workflow](docs/GIT_WORKFLOW.md)
+- [Staging catalog](docs/staging-catalog.md)
+- [Діаграма розгортання](docs/deployment-diagram.md)
