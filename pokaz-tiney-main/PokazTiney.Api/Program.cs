@@ -19,6 +19,8 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<AccessTokenService>();
 builder.Services.AddScoped<IEmailSender, QueuedEmailSender>();
+builder.Services.Configure<LiqPayOptions>(builder.Configuration.GetSection("Payments:LiqPay"));
+builder.Services.AddHttpClient<IRefundGateway, LiqPayRefundGateway>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<SmtpEmailSender>();
 builder.Services.AddHostedService<EmailOutboxWorker>();
 builder.Services.AddRateLimiter(options =>

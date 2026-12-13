@@ -79,7 +79,7 @@ public class OrderPaymentTests
         return fixture;
     }
 
-    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender sender) => new(fixture.Db, sender)
+    private static OrdersController Controller(SqliteAppDbFixture fixture, TestEmailSender sender) => new(fixture.Db, sender, new TestRefundGateway())
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
