@@ -36,6 +36,22 @@ public class CorporateRequestValidationTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("1234567890")]
+    [InlineData("+380501234567")]
+    [InlineData("+380 5 123 45 67")]
+    [InlineData("+380 50 abc 45 67")]
+    public async Task Create_RejectsInvalidGuestPhone(string phone)
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+
+        var result = await Controller(fixture).Create(Request(phone: phone), CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(fixture.Db.CorporateRequests);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(501)]
     public async Task Create_RejectsGuestCountOutsideAllowedRange(int guests)
@@ -76,8 +92,9 @@ public class CorporateRequestValidationTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-    private static CreateCorporateRequest Request(string email = "guest@example.com", int guests = 20, int? userId = null) =>
-        new(null, userId, "cinema", null, guests, "private screening", "Guest Name", "+380000000000",
+    private static CreateCorporateRequest Request(string email = "guest@example.com", int guests = 20, int? userId = null,
+        string phone = "+380 00 000 00 00") =>
+        new(null, userId, "cinema", null, guests, "private screening", "Guest Name", phone,
             email, DateTime.Now.AddDays(2).ToString(CultureInfo.InvariantCulture), "Please call first");
 
     private sealed class TestEmailSender : IEmailSender
