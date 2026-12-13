@@ -1,0 +1,52 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&subset=cyrillic,latin&display=swap");
+
+:root {
+  --black: #0A0A0F;
+  --card: #15151D;
+  --input: #0F0F16;
+  --border: #2A2A36;
+  --surface: #22222D;
+  --surface2: #1B1B25;
+  --red: #E11D2E;
+  --red-hover: #FF3B4D;
+  --blue: #2447F5;
+  --blue-dark: #0E1A5C;
+  --muted: #9A9AAE;
+  --text: #FFFFFF;
+  --text2: #D5D5E0;
+  --success: #2FBF71;
+  --warning: #B8893A;
+  --rating: #FFD166;
+  --error: #FF5A5F;
+  --success-bg: #15221B;
+  --danger-bg: #2A1015;
+  --white-hover: #E8E8EE;
+  --black-rgb: 10, 10, 15;
+  --card-rgb: 21, 21, 29;
+  --surface-rgb: 34, 34, 45;
+  --text-rgb: 255, 255, 255;
+  --blue-rgb: 36, 71, 245;
+  --red-rgb: 225, 29, 46;
+  --success-rgb: 47, 191, 113;
+  --warning-rgb: 184, 137, 58;
+  --r-sm: 4px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+  --font-body: Inter, system-ui, sans-serif;
+  --text-h1: 52px;
+  --text-h2: 34px;
+  --text-h3: 28px;
+  --text-h4: 22px;
+  --text-body: 16px;
+  --text-small: 13px;
+  --text-caption: 11px;
+
+  /* Legacy names used by the existing page styles. */
+  --bg: var(--black);
+  --panel: var(--card);
+  --panel2: var(--surface2);
+  --line: var(--border);
+  --ok: var(--success);
+  --yellow: var(--rating);
+}

@@ -1,36 +1,10 @@
-﻿:root {
-  --black: #0A0A0F;
-  --card: #15151D;
-  --input: #0F0F16;
-  --border: #2A2A36;
-  --surface: #22222D;
-  --surface2: #1B1B25;
-  --red: #E11D2E;
-  --red-hover: #FF3B4D;
-  --blue: #2447F5;
-  --blue-dark: #0E1A5C;
-  --muted: #9A9AAE;
-  --text: #fff;
-  --text2: #D5D5E0;
-  --success: #2FBF71;
-  --warning: #B8893A;
-  --rating: #FFD166;
-  --error: #FF5A5F;
-  --success-bg: #15221B;
-  --danger-bg: #2A1015;
-  --r-sm: 4px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-pill: 999px;
-}
-
 body {
   min-height: 100vh;
   background-color: var(--black);
   background-image:
-    radial-gradient(ellipse 60% 55% at 0 12%, rgba(225, 29, 46, .42), transparent 72%),
-    radial-gradient(ellipse 62% 70% at 100% 54%, rgba(36, 71, 245, .42), transparent 72%),
-    radial-gradient(ellipse 48% 42% at 24% 100%, rgba(225, 29, 46, .26), transparent 74%);
+    radial-gradient(ellipse 60% 55% at 0 12%, rgba(var(--blue-rgb), .42), transparent 72%),
+    radial-gradient(ellipse 62% 70% at 100% 54%, rgba(var(--red-rgb), .42), transparent 72%),
+    radial-gradient(ellipse 48% 42% at 24% 100%, rgba(var(--red-rgb), .26), transparent 74%);
   background-attachment: fixed;
   color: var(--text);
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
@@ -94,7 +68,7 @@ header.bar .back:hover { color: var(--text); }
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: 0 25px 50px rgba(0, 0, 0, .3);
+  box-shadow: 0 25px 50px rgba(var(--black-rgb), .3);
 }
 .login-card.registering {
   width: min(364px, 100%);
@@ -179,7 +153,7 @@ header.bar .back:hover { color: var(--text); }
 .field-control:focus-within {
   border-color: var(--red);
   background: var(--surface2);
-  box-shadow: 0 0 0 3px rgba(225, 29, 46, .14);
+  box-shadow: 0 0 0 3px rgba(var(--red-rgb), .14);
 }
 .field-control input {
   display: block;
@@ -212,7 +186,7 @@ header.bar .back:hover { color: var(--text); }
   cursor: pointer;
   transition: color .18s ease, background .18s ease;
 }
-.eye:hover { background: rgba(225, 29, 46, .08); color: var(--red-hover); }
+.eye:hover { background: rgba(var(--red-rgb), .08); color: var(--red-hover); }
 .eye svg { display: block; }
 
 #login .row {
@@ -286,7 +260,7 @@ header.bar .back:hover { color: var(--text); }
 .login-card .submit:hover {
   border-color: var(--red-hover);
   background: var(--red-hover);
-  box-shadow: 0 6px 18px rgba(225, 29, 46, .2);
+  box-shadow: 0 6px 18px rgba(var(--red-rgb), .2);
 }
 .login-card .submit:active { transform: translateY(1px); }
 .login-card .submit:disabled { opacity: .6; cursor: wait; }
@@ -323,7 +297,7 @@ header.bar .back:hover { color: var(--text); }
   font-size: 14px;
   transition: border-color .18s ease, background .18s ease, transform .18s ease;
 }
-#login .guest:hover { border-color: var(--red-hover); background: rgba(225, 29, 46, .1); }
+#login .guest:hover { border-color: var(--red-hover); background: rgba(var(--red-rgb), .1); }
 #login .guest:active { transform: translateY(1px); }
 #login .note {
   margin: auto 0 0;

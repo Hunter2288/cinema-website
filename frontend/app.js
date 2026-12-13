@@ -54,7 +54,7 @@ function durText(min) {
 const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
 const genresOf = m => (m.genre || "").split(",").map(g => g.trim()).filter(Boolean);
 
-const CLOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const CLOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--rating)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 
 function toast(text) {
   let t = document.getElementById("toast");
@@ -155,12 +155,73 @@ function header(active) {
         ${USER && ["Manager", "Admin"].includes(USER.role) ? `<a href="manager.html">${t("nav.requests")}</a>` : ""}
         ${USER && USER.role === "Admin" && active !== "admin" ? `<a href="admin-movies.html">${t("nav.admin")}</a>` : ""}
       </nav>
-      <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='catalog.html?q='+encodeURIComponent(this.q.value.trim())">
-        <input name="q" placeholder="${t("nav.search")}" aria-label="${t("nav.search")}">
-      </form>
+      <div class="hsearch-box">
+        <form class="hsearch" role="search" onsubmit="event.preventDefault();location.href='catalog.html?q='+encodeURIComponent(this.q.value.trim())">
+          <span class="hsearch-icon" aria-hidden="true">${ICON('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</span>
+          <input name="q" placeholder="${t("nav.search")}" aria-label="${t("nav.search")}" autocomplete="off" aria-controls="movie-search-popover" aria-expanded="false">
+        </form>
+        <div class="search-popover" id="movie-search-popover" role="dialog" aria-label="${t("nav.search")}" hidden></div>
+      </div>
       <a class="hlink" href="private.html">${t("nav.privateShow")}</a>
       <div class="hauth">${right}</div>
     </div></header>`;
+  wireHeaderSearch();
+}
+
+function wireHeaderSearch() {
+  const input = document.querySelector(".hsearch input");
+  const popover = document.getElementById("movie-search-popover");
+  if (!input || !popover) return;
+  let movies = null;
+  let timer = 0;
+  let requestId = 0;
+  const close = () => {
+    popover.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+  };
+  const show = async () => {
+    const query = input.value.trim();
+    if (!query) { close(); return; }
+    const current = ++requestId;
+    popover.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    popover.innerHTML = `<p class="search-loading">${t("common.loading")}</p>`;
+    try {
+      movies ||= await api("/movies");
+      if (current !== requestId) return;
+      const q = query.toLocaleLowerCase("uk-UA");
+      const matches = movies.filter(movie => [movie.title, movie.genre, movie.director, movie.cast]
+        .some(value => String(value || "").toLocaleLowerCase("uk-UA").includes(q)));
+      const top = matches.slice(0, 3);
+      const genres = [...new Set(matches.flatMap(genresOf))].slice(0, 5);
+      const directors = [...new Set(matches.map(movie => String(movie.director || "").trim()).filter(Boolean))].slice(0, 3);
+      const yearOf = movie => movie.releaseDate ? new Date(movie.releaseDate).getFullYear() : movie.year || "";
+      popover.innerHTML = `
+        ${top.length ? `<section class="search-group"><h2>ФІЛЬМИ</h2><div class="search-matches">${top.map(movie => `
+          <a class="search-match" href="film.html?id=${movie.id}">
+            <span class="search-poster">${movie.posterUrl ? `<img src="${esc(movie.posterUrl)}" alt="">` : ""}</span>
+            <span class="search-match-copy"><b>${esc(movie.title)}</b><small>${esc(genresOf(movie)[0] || "")}${yearOf(movie) ? ` · ${yearOf(movie)}` : ""}</small></span>
+          </a>`).join("")}</div></section>` : `<p class="search-empty">За запитом «${esc(query)}» фільмів не знайдено.</p>`}
+        ${genres.length ? `<section class="search-group"><h2>ЖАНРИ</h2><div class="search-chips">${genres.map(genre => `<a class="search-chip" href="catalog.html?q=${encodeURIComponent(genre)}">${esc(genre)}</a>`).join("")}</div></section>` : ""}
+        ${directors.length ? `<section class="search-group"><h2>РЕЖИСЕРИ</h2><div class="search-directors">${directors.map(director => `<a href="catalog.html?q=${encodeURIComponent(director)}">${esc(director)}</a>`).join("")}</div></section>` : ""}
+        <a class="search-all" href="catalog.html?q=${encodeURIComponent(query)}"><b>Показати всі результати за «${esc(query)}»</b><small>Enter — перейти до результатів · Esc — закрити</small></a>`;
+    } catch (error) {
+      if (current !== requestId) return;
+      close();
+      toast(error.detail || error.message || t("common.error"));
+    }
+  };
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(show, 180);
+  });
+  input.addEventListener("focus", () => { if (input.value.trim()) show(); });
+  input.addEventListener("keydown", event => {
+    if (event.key === "Escape") { close(); input.blur(); }
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest(".hsearch-box")) close();
+  });
 }
 
 const ICON = (body) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -198,6 +259,24 @@ function footer() {
     <div class="copy">${t("footer.copyright")}</div>
   </div></footer>`;
 }
+
+function confirmDialog(message, confirmLabel = "Підтвердити") {
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "confirm-dialog";
+    dialog.innerHTML = `<form method="dialog" class="confirm-dialog-card">
+      <div class="confirm-dialog-heading"><h2>Підтвердіть дію</h2><button class="confirm-dialog-close" value="cancel" aria-label="Закрити">×</button></div>
+      <p></p><div class="confirm-dialog-actions"><button class="btn dark" value="cancel">Назад</button><button class="btn" value="confirm"></button></div>
+    </form>`;
+    dialog.querySelector("p").textContent = message;
+    dialog.querySelector('[value="confirm"]').textContent = confirmLabel;
+    dialog.addEventListener("close", () => { const accepted = dialog.returnValue === "confirm"; dialog.remove(); resolve(accepted); }, { once: true });
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close("cancel"); });
+    document.body.append(dialog);
+    dialog.showModal();
+    dialog.querySelector('[value="cancel"]').focus();
+  });
+}
 // ---------- місця, кроки, QR, телефон ----------
 const ROWS_N = 5, SEATS_N = 8, VIP_ROW = 5, FEE_RATE = 0.05;
 const seatCode = (r, s) => `${r}-${s}`;
@@ -223,7 +302,8 @@ function stepper(n) {
 function drawQR(el, text, size) {
   if (window.QRCode) {
     el.innerHTML = "";
-    new QRCode(el, { text, width: size, height: size, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    const theme = getComputedStyle(document.documentElement);
+    new QRCode(el, { text, width: size, height: size, colorDark: theme.getPropertyValue("--black").trim(), colorLight: theme.getPropertyValue("--text").trim(), correctLevel: QRCode.CorrectLevel.M });
   } else {
     el.textContent = text;
   }
