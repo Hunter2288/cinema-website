@@ -18,8 +18,12 @@ public class MovieDetailsTests
             Description = "A journey through the north.",
             Genre = "Drama",
             DurationMinutes = 117,
+            Rating = 8.4,
             Director = "A. Director",
+            Cast = "Actor One, Actor Two",
             AgeRating = "12+",
+            Language = "Ukrainian",
+            Format = "Ukrainian subtitles",
             PublicationStatus = "Published"
         });
         await fixture.Db.SaveChangesAsync();
@@ -29,8 +33,13 @@ public class MovieDetailsTests
         var movie = Assert.IsType<OkObjectResult>(result.Result).Value!;
         Assert.Equal("Aurora", movie.GetType().GetProperty("Title")!.GetValue(movie));
         Assert.Equal("A journey through the north.", movie.GetType().GetProperty("Description")!.GetValue(movie));
+        Assert.Equal("Drama", movie.GetType().GetProperty("Genre")!.GetValue(movie));
         Assert.Equal(117, movie.GetType().GetProperty("DurationMinutes")!.GetValue(movie));
+        Assert.Equal(8.4, movie.GetType().GetProperty("Rating")!.GetValue(movie));
+        Assert.Equal("Actor One, Actor Two", movie.GetType().GetProperty("Cast")!.GetValue(movie));
         Assert.Equal("12+", movie.GetType().GetProperty("AgeRating")!.GetValue(movie));
+        Assert.Equal("Ukrainian", movie.GetType().GetProperty("Language")!.GetValue(movie));
+        Assert.Equal("Ukrainian subtitles", movie.GetType().GetProperty("Format")!.GetValue(movie));
     }
 
     [Theory]
