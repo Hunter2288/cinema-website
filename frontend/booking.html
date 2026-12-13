@@ -23,7 +23,7 @@ header("films"); footer();
 document.title = t("booking.title");
 
 const $ = id => document.getElementById(id);
-const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime } = window.sessionDateTime;
+const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime, sessionsForDay, sessionById } = window.sessionDateTime;
 const { maxOrderSeats, canAddSeat, vipSeatPrice } = window.bookingRules;
 const qs = new URLSearchParams(location.search);
 const box = $("content");
@@ -137,7 +137,7 @@ function draw() {
     fillTimes();
     loadSession(session);
   };
-  $("tsel").onchange = () => loadSession(sessions.find(s => s.id === Number($("tsel").value)));
+  $("tsel").onchange = () => loadSession(sessionById(sessions, $("tsel").value));
   $("ysel").onchange = async () => { type = $("ysel").value; await releaseSessionHolds(session.id); await loadSession(session); };
 
   $("seats").onclick = async e => {
@@ -197,7 +197,7 @@ function fillDates() {
 }
 
 function fillTimes() {
-  const list = sessions.filter(s => sessionDayKey(s.startTime) === $("dsel").value);
+  const list = sessionsForDay(sessions, $("dsel").value);
   $("tsel").innerHTML = list.map(s => {
     const venue = [s.hall, s.location].filter(Boolean).join(" · ");
     const label = [sessionTime(s.startTime), venue].filter(Boolean).join(" · ");
