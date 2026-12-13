@@ -196,7 +196,7 @@ public class OrdersController : ControllerBase
 
         var session = await _context.Sessions.FirstOrDefaultAsync(
             s => s.Id == dto.SessionId && s.Movie.PublicationStatus == "Published", ct);
-        if (session is null || session.StartTime <= DateTime.Now)
+        if (session is null || session.StartTime <= DateTime.UtcNow)
             return BadRequest("Сеанс недоступний для бронювання.");
 
         if (!string.IsNullOrWhiteSpace(dto.HoldToken) && !Guid.TryParse(dto.HoldToken, out _))
