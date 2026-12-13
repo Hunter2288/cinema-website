@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using PokazTiney.Api.Controllers;
@@ -8,6 +9,8 @@ namespace PokazTiney.UnitTests;
 
 public class OrderPaymentTests
 {
+    private static readonly JsonSerializerOptions WebJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
     [Fact]
     public async Task UnconfiguredPaymentGatewayFailsClosed()
     {
@@ -34,6 +37,27 @@ public class OrderPaymentTests
         Assert.Equal(method, ticket.PaymentMethod);
         Assert.Equal(expectedEmails, sender.SendCount);
         if (expectedStatus == TicketStatus.Paid) Assert.NotNull(ticket.PaidAt);
+    }
+
+    [Theory]
+    [InlineData(false, "Pending")]
+    [InlineData(true, "Paid")]
+    public async Task PublicAvailability_ReflectsPaymentConfirmation(bool confirmPayment, string expectedStatus)
+    {
+        await using var fixture = await CreateOrderAsync(DateTime.UtcNow);
+        if (confirmPayment)
+        {
+            var payment = await Controller(fixture, new TestEmailSender()).Pay(
+                "PT-PAY", new PayRequest("card", "guest@example.com", null), CancellationToken.None);
+            var order = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(payment).Value, WebJson);
+            Assert.Equal("Paid", order.GetProperty("status").GetString());
+        }
+
+        var availability = await new TicketsController(fixture.Db).GetAvailability(1, null, CancellationToken.None);
+        var rows = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(availability).Value, WebJson)
+            .EnumerateArray().ToList();
+
+        Assert.Equal(expectedStatus, Assert.Single(rows).GetProperty("status").GetString());
     }
 
     [Theory]
