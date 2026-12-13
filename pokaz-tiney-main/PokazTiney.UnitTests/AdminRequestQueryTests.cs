@@ -22,6 +22,32 @@ public class AdminRequestQueryTests
     }
 
     [Fact]
+    public async Task List_SearchesByRequestNumberAndReturnsPaddedNumber()
+    {
+        await using var fixture = await CreateDatabaseAsync(
+            Request(1, RequestStatus.New), Request(2, RequestStatus.Confirmed));
+
+        var result = await Controller(fixture).List(null, "ЗП-0002", null, null, 1, 25, CancellationToken.None);
+
+        var payload = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(1, payload.GetProperty("total").GetInt32());
+        var request = Assert.Single(payload.GetProperty("items").EnumerateArray().ToList());
+        Assert.Equal("ЗП-0002", request.GetProperty("number").GetString());
+        Assert.Equal(2, request.GetProperty("id").GetInt32());
+    }
+
+    [Fact]
+    public async Task Get_ReturnsPaddedRequestNumber()
+    {
+        await using var fixture = await CreateDatabaseAsync(Request(12, RequestStatus.New));
+
+        var result = await Controller(fixture).Get(12, CancellationToken.None);
+
+        var payload = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal("ЗП-0012", payload.GetProperty("number").GetString());
+    }
+
+    [Fact]
     public async Task List_PaginatesAndReturnsTotalPages()
     {
         await using var fixture = await CreateDatabaseAsync(
