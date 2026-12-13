@@ -25,9 +25,9 @@ function message(text, type = "") {
 
 function statusHtml(status) {
   const presets = {
-    Published: ["Опубліковано", "73f9ac555f10dce3.svg", "106px"],
-    Draft: ["Чернетка", "cb8d464ea6649b7d.svg", "78px"],
-    Archived: ["Архів", "ab9555ad2af06f0b.svg", "57px"],
+    Published: [uiResources.text("auto.caaebdb064"), "73f9ac555f10dce3.svg", "106px"],
+    Draft: [uiResources.text("auto.7ad8eb2b54"), "cb8d464ea6649b7d.svg", "78px"],
+    Archived: [uiResources.text("auto.e549f35f53"), "ab9555ad2af06f0b.svg", "57px"],
   };
   const [label, image, width] = presets[status] || presets.Draft;
   return `<span class="admin-status" style="width:${width}"><img src="${asset(image)}" alt=""><span>${label}</span></span>`;
@@ -36,20 +36,20 @@ function statusHtml(status) {
 function renderRows(items) {
   const body = byId("movie-rows");
   if (!items.length) {
-    body.innerHTML = '<tr><td colspan="10" class="admin-loading">За цими фільтрами нічого не знайдено.</td></tr>';
+    body.innerHTML = uiResources.text("auto.dcada3cbaa");
     return;
   }
   body.innerHTML = items.map(({ movie: m, sessionCount }) => `
     <tr data-id="${m.id}">
-      <td class="check-col"><input class="movie-check" type="checkbox" value="${m.id}" aria-label="Вибрати ${esc(m.title)}"></td>
-      <td class="poster-col"><img class="admin-poster" src="${esc(m.posterUrl || asset("10d40c2595999525.png"))}" alt="Постер: ${esc(m.title)}" loading="lazy" onerror="this.src='${asset("4e0aba36144c0084.png")}'"></td>
+      <td class="check-col"><input class="movie-check" type="checkbox" value="${m.id}" aria-label="${uiResources.attribute("auto.cf4b54b15a")}${esc(m.title)}"></td>
+      <td class="poster-col"><img class="admin-poster" src="${esc(m.posterUrl || asset("10d40c2595999525.png"))}" alt="${uiResources.attribute("auto.97ca5e53e7")}${esc(m.title)}" loading="lazy" onerror="this.src='${asset("4e0aba36144c0084.png")}'"></td>
       <td></td><td class="movie-title">${esc(m.title)}</td><td>${esc(m.genre)}</td>
-      <td class="admin-muted">${m.year ?? "—"}</td><td class="admin-muted">${m.durationMinutes} хв</td>
+      <td class="admin-muted">${m.year ?? "—"}</td><td class="admin-muted">${m.durationMinutes}${uiResources.text("auto.587f39746e")}</td>
       <td>${statusHtml(m.publicationStatus)}</td><td>${sessionCount}</td>
       <td><div class="admin-actions">
-        <button class="admin-icon-btn" data-action="view" title="Переглянути" aria-label="Переглянути"><img src="${asset("bfca558cb1859bf7.svg")}" alt=""></button>
-        <button class="admin-icon-btn" data-action="edit" title="Редагувати" aria-label="Редагувати"><img src="${asset("3850d1f4020228cf.svg")}" alt=""></button>
-        <button class="admin-icon-btn" data-action="delete" title="Видалити" aria-label="Видалити"><img src="${asset("aeb214ee7b728fd8.svg")}" alt=""></button>
+        <button class="admin-icon-btn" data-action="view" title="${uiResources.attribute("auto.9958d35004")}" aria-label="${uiResources.attribute("auto.9958d35004")}"><img src="${asset("bfca558cb1859bf7.svg")}" alt=""></button>
+        <button class="admin-icon-btn" data-action="edit" title="${uiResources.attribute("auto.c1bab9363b")}" aria-label="${uiResources.attribute("auto.c1bab9363b")}"><img src="${asset("3850d1f4020228cf.svg")}" alt=""></button>
+        <button class="admin-icon-btn" data-action="delete" title="${uiResources.attribute("auto.c44e38ddca")}" aria-label="${uiResources.attribute("auto.c44e38ddca")}"><img src="${asset("aeb214ee7b728fd8.svg")}" alt=""></button>
       </div></td>
     </tr>`).join("");
 
@@ -61,15 +61,15 @@ function renderRows(items) {
     if (button.dataset.action === "delete") deleteMovie(id);
     if (button.dataset.action === "view") {
       if (movie?.publicationStatus === "Published") window.open(`film.html?id=${id}`, "_blank", "noopener");
-      else message("Опублікуйте фільм, щоб переглянути його на сайті.", "error");
+      else message(uiResources.text("auto.2298856f73"), "error");
     }
   }));
 }
 
 function renderPager(total) {
   byId("result-count").textContent = total
-    ? `Показано ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} із ${total}`
-    : "Показано 0 із 0";
+    ? `${uiResources.text("auto.978b2791fb")}${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)}${uiResources.text("auto.e2b3417bc1")}${total}`
+    : uiResources.text("auto.39644ddafc");
   byId("page-prev").disabled = page <= 1;
   byId("page-next").disabled = page >= totalPages;
   const start = Math.max(1, Math.min(page - 1, totalPages - 3));
@@ -81,7 +81,7 @@ function renderPager(total) {
 
 async function loadMovies() {
   message("");
-  byId("movie-rows").innerHTML = '<tr><td colspan="10" class="admin-loading">Завантаження…</td></tr>';
+  byId("movie-rows").innerHTML = uiResources.text("auto.e89f2afb93");
   const params = new URLSearchParams({ page, pageSize });
   if (byId("search").value.trim()) params.set("search", byId("search").value.trim());
   if (byId("genre").value) params.set("genre", byId("genre").value);
@@ -94,7 +94,7 @@ async function loadMovies() {
     renderPager(result.total);
     const genreSelect = byId("genre");
     const selectedGenre = genreSelect.value;
-    genreSelect.innerHTML = '<option value="">Усі жанри</option>' + result.genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+    genreSelect.innerHTML = uiResources.text("auto.2e3dbd8f0c") + result.genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
     genreSelect.value = selectedGenre;
     byId("select-page").checked = false;
   } catch (error) {
@@ -109,10 +109,10 @@ function selectedIds() {
 
 async function changeStatuses(status) {
   const ids = selectedIds();
-  if (!ids.length) return message("Спочатку виберіть фільми.", "error");
+  if (!ids.length) return message(uiResources.text("auto.b05849a035"), "error");
   try {
     await api("/movies/admin/status", { method: "POST", body: JSON.stringify({ movieIds: ids, status }) });
-    message("Статус фільмів оновлено.", "success");
+    message(uiResources.text("auto.9f965af438"), "success");
     await loadMovies();
   } catch (error) { message(error.message, "error"); }
 }
@@ -121,12 +121,12 @@ function deleteMovie(id) {
   const record = currentItems.find(item => item.movie.id === id);
   if (!record) return;
   deletingMovieId = id;
-  byId("delete-title").textContent = `Видалити фільм «${record.movie.title}»?`;
+  byId("delete-title").textContent = `${uiResources.text("auto.9c43c9a8c7")}${record.movie.title}»?`;
   byId("delete-session-impact").textContent = record.sessionCount
-    ? `Фільм має ${record.sessionCount} сеансів. Його не можна видалити, поки вони прив'язані.`
-    : "Буде видалено картку фільму.";
+    ? `${uiResources.text("auto.4d77cde028")}${record.sessionCount}${uiResources.text("auto.3e61a6eb3f")}`
+    : uiResources.text("auto.aaf9f4edd1");
   byId("delete-booking-impact").textContent = record.activeBookingCount
-    ? `Є активні бронювання (${record.activeBookingCount} квитків).` : "";
+    ? `${uiResources.text("auto.4418f367d5")}${record.activeBookingCount}${uiResources.text("auto.92e979ad75")}` : "";
   byId("delete-acknowledge").checked = false;
   byId("delete-acknowledge").disabled = record.sessionCount > 0;
   byId("delete-confirm").hidden = record.sessionCount > 0;
@@ -141,7 +141,7 @@ async function confirmDeleteMovie() {
   try {
     await api(`/movies/${id}`, { method: "DELETE" });
     movieDeleteDialog.close();
-    message("Фільм видалено.", "success");
+    message(uiResources.text("auto.aefe54fbe1"), "success");
     await loadMovies();
   } catch (error) { message(error.message, "error"); }
 }
@@ -158,7 +158,7 @@ function openNewMovie() {
   editingId = null;
   movieForm.reset();
   movieForm.elements.publicationStatus.value = "Draft";
-  byId("dialog-title").textContent = "Додати фільм";
+  byId("dialog-title").textContent = uiResources.text("auto.dcfaf9478c");
   movieDialog.showModal();
 }
 
@@ -168,7 +168,7 @@ async function openEditor(id) {
     editingId = id;
     movieForm.reset();
     setForm(movie);
-    byId("dialog-title").textContent = "Редагувати фільм";
+    byId("dialog-title").textContent = uiResources.text("auto.1cad4eabd3");
     movieDialog.showModal();
   } catch (error) { message(error.message, "error"); }
 }
@@ -199,17 +199,17 @@ byId("delete-archive").onclick = async () => {
   try {
     await api("/movies/admin/status", { method: "POST", body: JSON.stringify({ movieIds: [deletingMovieId], status: "Archived" }) });
     movieDeleteDialog.close();
-    message("Фільм переміщено в архів; сеанси й бронювання збережено.", "success");
+    message(uiResources.text("auto.1529160d6e"), "success");
     await loadMovies();
   } catch (error) { message(error.message, "error"); }
 };
 byId("bulk-delete").onclick = async () => {
   const ids = selectedIds();
-  if (!ids.length) return message("Спочатку виберіть фільми.", "error");
-  if (!confirm(`Видалити ${ids.length} вибраних фільмів? Фільми із сеансами залишаться.`)) return;
+  if (!ids.length) return message(uiResources.text("auto.b05849a035"), "error");
+  if (!confirm(`${uiResources.text("auto.18eac11d80")}${ids.length}${uiResources.text("auto.75874c4e13")}`)) return;
   try {
     await api("/movies/admin/delete", { method: "POST", body: JSON.stringify({ movieIds: ids }) });
-    message("Фільми видалено.", "success");
+    message(uiResources.text("auto.57b5d2f56d"), "success");
     await loadMovies();
   } catch (error) { message(error.message, "error"); }
 };
@@ -224,7 +224,7 @@ movieForm.onsubmit = async event => {
     if (editingId) await api(`/movies/${editingId}`, { method: "PUT", body: JSON.stringify(payload) });
     else await api("/movies", { method: "POST", body: JSON.stringify(payload) });
     movieDialog.close();
-    message(editingId ? "Зміни збережено." : "Фільм додано.", "success");
+    message(editingId ? uiResources.text("auto.0b700e0879") : uiResources.text("auto.857b54d715"), "success");
     await loadMovies();
   } catch (error) { message(error.message, "error"); }
   finally { submit.disabled = false; }

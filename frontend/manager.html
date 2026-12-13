@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Менеджер заявок</title>
+  <title>__UIR_cffcd1e601__</title>
   <link rel="stylesheet" href="main.css">
   <style>
     .mgr-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px}
@@ -18,31 +18,33 @@
 <body>
 <div id="header"></div>
 <main class="wrap">
-  <h1>Заявки на показ</h1>
+  <h1>__UIR_6d7351e294__</h1>
   <div id="stats" class="mgr-stats"></div>
   <div class="mgr-grid">
     <section class="card">
       <div class="mgr-filters">
-        <input id="search" placeholder="Ім'я, email, телефон або локація">
-        <select id="status"><option value="">Усі статуси</option><option>New</option><option>UnderReview</option><option>Confirmed</option><option>Rejected</option></select>
+        <input id="search" placeholder="__UIR_1dc9356de9__">
+        <select id="status"><option value="">__UIR_02b9c00d36__</option><option>New</option><option>UnderReview</option><option>Confirmed</option><option>Rejected</option></select>
         <input id="from" type="date"><input id="to" type="date">
-        <button class="btn" id="filter">Знайти</button>
+        <button class="btn" id="filter">__UIR_d1c69e0430__</button>
       </div>
       <div id="list" class="mgr-list"></div>
-      <div class="mgr-pager"><button class="btn line" id="prev">Назад</button><span id="page"></span><button class="btn line" id="next">Далі</button></div>
+      <div class="mgr-pager"><button class="btn line" id="prev">__UIR_1a9fb1f3cf__</button><span id="page"></span><button class="btn line" id="next">__UIR_daaeb49d11__</button></div>
     </section>
-    <section class="card" id="detail"><p class="msg">Оберіть заявку зі списку.</p></section>
+    <section class="card" id="detail"><p class="msg">__UIR_cbe9351953__</p></section>
   </div>
 </main>
 <div id="footer"></div>
 <dialog id="decision-dialog">
   <form id="decision-form">
     <h2 id="decision-title"></h2>
-    <label id="reason-label" hidden>Причина відхилення<textarea id="reason"></textarea></label>
-    <div class="mgr-actions"><button type="button" class="btn line" id="decision-cancel">Назад</button><button class="btn" id="decision-submit"></button></div>
+    <label id="reason-label" hidden>__UIR_dfd5b54427__<textarea id="reason"></textarea></label>
+    <div class="mgr-actions"><button type="button" class="btn line" id="decision-cancel">__UIR_1a9fb1f3cf__</button><button class="btn" id="decision-submit"></button></div>
   </form>
 </dialog>
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script>
 header("manager"); footer();
@@ -54,7 +56,7 @@ else if (!["Manager", "Admin"].includes(USER.role)) location.replace("403.html")
 
 async function loadStats() {
   const counts = await Promise.all(["", ...statuses].map(s => api("/admin/requests?page=1&pageSize=1" + (s ? "&status=" + s : ""))));
-  $("stats").innerHTML = ["Усього", "Нові", "На розгляді", "Підтверджені", "Відхилені"]
+  $("stats").innerHTML = [uiResources.text("auto.dc3474c379"), uiResources.text("auto.d293190bfd"), uiResources.text("auto.c957815bfd"), uiResources.text("auto.eee671389d"), uiResources.text("auto.60eb83accd")]
     .map((label, i) => `<div class="mgr-stat"><b>${counts[i].total}</b><br>${label}</div>`).join("");
 }
 async function loadList() {
@@ -65,35 +67,34 @@ async function loadList() {
   if ($("to").value) { const d = new Date($("to").value); d.setDate(d.getDate()+1); params.set("to", d.toISOString()); }
   const data = await api("/admin/requests?" + params);
   totalPages = Math.max(1, data.totalPages);
-  $("page").textContent = `Сторінка ${data.page} з ${totalPages} · ${data.total} заявок`;
+  $("page").textContent = `${uiResources.text("auto.16e5511501")}${data.page}${uiResources.text("auto.dde709c469")}${totalPages} · ${data.total}${uiResources.text("auto.a7b7ba4108")}`;
   $("prev").disabled = currentPage <= 1; $("next").disabled = currentPage >= totalPages;
   $("list").innerHTML = data.items.length ? data.items.map(r => `<article class="mgr-item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}">
     <b>${esc(r.number)} · ${esc(r.contactName)}</b><p>${esc(r.location)} · ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p>
-    <p>${esc(r.status)} · ${r.guestsCount} гостей · ${esc(r.contactPhone)}</p></article>`).join("") : '<p class="msg">Заявок не знайдено.</p>';
+    <p>${esc(r.status)} · ${r.guestsCount}${uiResources.text("auto.3b9c13bcc4")}${esc(r.contactPhone)}</p></article>`).join("") : uiResources.text("auto.c917d7932d");
   document.querySelectorAll(".mgr-item").forEach(el => el.onclick = () => showDetail(Number(el.dataset.id)));
 }
 async function showDetail(id) {
   selectedId = id;
   const r = await api("/admin/requests/" + id);
   $("detail").innerHTML = `<h2>${esc(r.number)} · ${esc(r.contactName)}</h2>
-    <p><b>Статус:</b> ${esc(r.status)}</p><p><b>Контакти:</b> ${esc(r.contactEmail)} · ${esc(r.contactPhone)}</p>
-    <p><b>Подія:</b> ${esc(r.eventType)} · ${r.guestsCount} гостей</p><p><b>Локація:</b> ${esc(r.location)} (${esc(r.locationType)})</p>
-    <p><b>Дата:</b> ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p><p><b>Фільм:</b> ${esc(r.movieTitle || "—")}</p>
-    <p><b>Коментар:</b> ${esc(r.comment || "—")}</p><p><b>Орієнтовна вартість:</b> ${price(r.estimatedPrice)}</p>
-    <div id="equipment" class="mgr-actions">Завантаження доступності обладнання…</div>
-    ${["New", "UnderReview"].includes(r.status) ? '<div class="mgr-actions"><button class="btn" id="confirm">Підтвердити</button><button class="btn line" id="reject">Відхилити</button></div>' : ""}
-    <div class="mgr-history"><h3>Історія рішень</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || "Створено")} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.reason ? `<br>Причина: ${esc(h.reason)}` : ""}</p>`).join("") : '<p class="msg">Рішень ще немає.</p>'}</div>`;
+    <p><b>${uiResources.text("auto.86c896e91d")}</b> ${esc(r.status)}</p><p><b>${uiResources.text("auto.a7ffde44a0")}</b> ${esc(r.contactEmail)} · ${esc(r.contactPhone)}</p>
+    <p><b>${uiResources.text("auto.87d23c3e52")}</b> ${esc(r.eventType)} · ${r.guestsCount}${uiResources.text("auto.ccafd96726")}</p><p><b>${uiResources.text("auto.3df5123d3f")}</b> ${esc(r.location)} (${esc(r.locationType)})</p>
+    <p><b>${uiResources.text("auto.20c1936fe2")}</b> ${esc(fmtDateFull(r.desiredDate))} ${esc(fmtTime(r.desiredDate))}</p><p><b>${uiResources.text("auto.a5e3b787f6")}</b> ${esc(r.movieTitle || "—")}</p>
+    <p><b>${uiResources.text("auto.fd8dc501a2")}</b> ${esc(r.comment || "—")}</p><p><b>${uiResources.text("auto.18d5fab47b")}</b> ${price(r.estimatedPrice)}</p>
+    <div id="equipment" class="mgr-actions">${uiResources.text("auto.0786343742")}</div>
+    ${["New", "UnderReview"].includes(r.status) ? uiResources.text("auto.c07531d269") : ""}
+    <div class="mgr-history"><h3>${uiResources.text("auto.1afc22f25e")}</h3>${r.history.length ? r.history.map(h => `<p>${esc(h.previousStatus || uiResources.text("auto.7b9bf056dc"))} → <b>${esc(h.status)}</b> · ${esc(fmtDateFull(h.changedAt))} ${esc(fmtTime(h.changedAt))}${h.reason ? `<br>${uiResources.text("auto.beeb14fbab")}${esc(h.reason)}` : ""}</p>`).join("") : uiResources.text("auto.3af2e8de8b")}</div>`;
   if ($("confirm")) $("confirm").onclick = () => openDecision("confirm");
   if ($("reject")) $("reject").onclick = () => openDecision("reject");
   const kits = await api(`/admin/requests/${id}/equipment`);
-  $("equipment").innerHTML = `<label>Комплект обладнання
-    <select id="kit"><option value="">Не призначено</option>${kits.map(k => `<option value="${k.kitNumber}" ${k.kitNumber === r.equipmentKitNumber ? "selected" : ""} ${!k.available ? "disabled" : ""}>Комплект ${k.kitNumber}${k.available ? " · вільний" : " · зайнятий"}</option>`).join("")}</select>
-    </label><button class="btn line" id="save-kit">Зберегти комплект</button>`;
+  $("equipment").innerHTML = `<label>${uiResources.text("auto.d5daea5456")}<select id="kit"><option value="">${uiResources.text("auto.d23d0fce24")}</option>${kits.map(k => `<option value="${k.kitNumber}" ${k.kitNumber === r.equipmentKitNumber ? "selected" : ""} ${!k.available ? "disabled" : ""}>${uiResources.text("auto.391e6461a6")}${k.kitNumber}${k.available ? uiResources.text("auto.f872387ff6") : uiResources.text("auto.093e45e9c5")}</option>`).join("")}</select>
+    </label><button class="btn line" id="save-kit">${uiResources.text("auto.da5106b63a")}</button>`;
   $("save-kit").onclick = async () => {
     try {
       const value = $("kit").value;
       await api(`/admin/requests/${id}/equipment`, { method: "PUT", body: JSON.stringify({ kitNumber: value ? Number(value) : null }) });
-      toast("Комплект обладнання оновлено.");
+      toast(uiResources.text("auto.65363b8651"));
       await showDetail(id);
     } catch (e) { toast(e.message); }
   };
@@ -103,15 +104,15 @@ async function decide(action, reason) {
   try {
     const result = await api(`/admin/requests/${selectedId}/${action}`, { method: "POST", body: JSON.stringify({ reason: reason || null }) });
     await loadStats(); await showDetail(selectedId);
-    if (result.emailQueued) toast("Рішення збережено; лист додано до черги доставки.");
-    if (!result.emailQueued) toast("Рішення збережено, але лист не додано в чергу. Перевірте поштові налаштування.");
+    if (result.emailQueued) toast(uiResources.text("auto.3160ac7826"));
+    if (!result.emailQueued) toast(uiResources.text("auto.e216d8ccc6"));
   }
   catch (e) { toast(e.message); }
 }
 function openDecision(action) {
   const rejecting = action === "reject";
-  $("decision-title").textContent = rejecting ? "Відхилити заявку?" : "Підтвердити заявку?";
-  $("decision-submit").textContent = rejecting ? "Відхилити" : "Підтвердити";
+  $("decision-title").textContent = rejecting ? uiResources.text("auto.7f7c4d42d0") : uiResources.text("auto.0c4f6e4791");
+  $("decision-submit").textContent = rejecting ? uiResources.text("auto.dc437b5ea8") : uiResources.text("auto.649ac2cc1c");
   $("reason-label").hidden = !rejecting;
   $("reason").required = rejecting;
   $("reason").value = "";

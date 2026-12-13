@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Квиток — Показ тіней</title>
+  <title>__UIR_645c1c5649__</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
-<main class="wrap" id="content"><p class="msg">Завантаження…</p></main>
+<main class="wrap" id="content"><p class="msg">__UIR_cdf34a55ca__</p></main>
 <div id="footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script>
 header("tickets"); footer();
@@ -31,7 +33,7 @@ let order;
 (async () => {
   try { order = await api("/orders/" + encodeURIComponent(num || "") + "?email=" + encodeURIComponent(accessEmail)); }
   catch (e) {
-    box.innerHTML = `<p class="msg err">Замовлення не знайдено. <a href="catalog.html" style="text-decoration:underline">До каталогу</a></p>`;
+    box.innerHTML = `<p class="msg err">${uiResources.text("auto.2cdf3a3cad")}<a href="catalog.html" style="text-decoration:underline">${uiResources.text("auto.416eebba72")}</a></p>`;
     return;
   }
   if (order.status === "Pending") { location.replace("payment.html?order=" + encodeURIComponent(num)); return; }
@@ -42,17 +44,16 @@ function draw() {
   const m = order.movie, s = order.session;
   const cancelled = order.status === "Cancelled";
   const onsite = order.status === "OnSite";
-  const when = new Date(order.paidAt || order.createdAt).toLocaleString("uk-UA",
-    { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const when = uiResources.formatDateTime(order.paidAt || order.createdAt);
   const past = new Date(s.startTime) <= new Date();
   const dt = `${cap(new Date(s.startTime).toLocaleDateString("uk-UA", { weekday: "short" }))}, ${fmtDate(s.startTime)} · ${fmtTime(s.startTime)}`;
-  const head = [(m.genre || "").split(",")[0].trim(), m.ageRating, m.durationMinutes ? m.durationMinutes + " хв" : ""].filter(Boolean).join(" · ");
+  const head = [(m.genre || "").split(",")[0].trim(), m.ageRating, m.durationMinutes ? m.durationMinutes + uiResources.text("auto.587f39746e") : ""].filter(Boolean).join(" · ");
 
   box.innerHTML = `
     ${stepper(4)}
     <div class="okbar ${onsite || cancelled ? "warn" : ""}">
-      <b>${cancelled ? "Замовлення скасовано" : onsite ? "Бронювання підтверджено. Оплата при вході" : "Оплата пройшла успішно. Квиток збережено"}</b>
-      <small>Замовлення №${esc(orderLabel(order.number))} · ${when}</small>
+      <b>${cancelled ? uiResources.text("auto.7f63ee2a8a") : onsite ? uiResources.text("auto.0cdef7524c") : uiResources.text("auto.82387f784b")}</b>
+      <small>${uiResources.text("auto.97827de700")}${esc(orderLabel(order.number))} · ${when}</small>
     </div>
 
     <div class="tgrid">
@@ -63,33 +64,33 @@ function draw() {
             <h2>${esc(m.title)}</h2>
             <div class="loc">${esc(head)}</div>
             <dl class="tfacts">
-              <div><dt>Дата й час</dt><dd>${esc(dt)}</dd></div>
-              <div><dt>Локація</dt><dd>${esc([s.hall, s.location].filter(Boolean).join(" · "))}</dd></div>
-              <div><dt>Місця</dt><dd>${esc(seatsText(order.seats.map(x => x.code)))}</dd></div>
-              <div><dt>Сума</dt><dd>${price(order.total)} · ${onsite ? "оплата при вході" : cancelled ? "скасовано" : "сплачено"}</dd></div>
+              <div><dt>${uiResources.text("auto.6aa2073ecc")}</dt><dd>${esc(dt)}</dd></div>
+              <div><dt>${uiResources.text("auto.620998d9be")}</dt><dd>${esc([s.hall, s.location].filter(Boolean).join(" · "))}</dd></div>
+              <div><dt>${uiResources.text("auto.40e92006ca")}</dt><dd>${esc(seatsText(order.seats.map(x => x.code)))}</dd></div>
+              <div><dt>${uiResources.text("auto.1b563dd5dd")}</dt><dd>${price(order.total)} · ${onsite ? uiResources.text("auto.2a7a12fe9f") : cancelled ? uiResources.text("auto.6642d046fa") : uiResources.text("auto.28ceb66ee3")}</dd></div>
             </dl>
           </div>
         </div>
         ${cancelled ? "" : `<div class="tbtns">
-          <button class="btn" id="pdf">Завантажити PDF</button>
-          <button class="btn dark" id="ics">Додати в календар</button>
-          <a class="btn dark" id="mail" href="#">Надіслати на email</a>
+          <button class="btn" id="pdf">${uiResources.text("auto.b764017c21")}</button>
+          <button class="btn dark" id="ics">${uiResources.text("auto.b7f4ecfd83")}</button>
+          <a class="btn dark" id="mail" href="#">${uiResources.text("auto.b10566bc9e")}</a>
         </div>`}
       </div>
 
       <div class="card">
-        <h3 class="t">QR-код квитка</h3>
+        <h3 class="t">${uiResources.text("auto.d1290daa26")}</h3>
         <div class="qrbox"><div id="qr"></div></div>
         <div class="qrcode">${esc(orderLabel(order.number))}</div>
       </div>
     </div>
 
     <div class="next">
-      <h2>Що далі?</h2>
+      <h2>${uiResources.text("auto.b0c5b5823f")}</h2>
       <div class="nbtns">
-        <a class="btn white" href="profile.html">Мої квитки</a>
-        <a class="btn dark" href="catalog.html">До розкладу</a>
-        ${cancelled || past ? "" : `<button class="btn line" id="cancel">Скасувати бронювання</button>`}
+        <a class="btn white" href="profile.html">${uiResources.text("auto.f6a0c5b462")}</a>
+        <a class="btn dark" href="catalog.html">${uiResources.text("auto.9df4d51cdf")}</a>
+        ${cancelled || past ? "" : `<button class="btn line" id="cancel">${uiResources.text("auto.6bf8f8fc8a")}</button>`}
       </div>
     </div>`;
 
@@ -97,16 +98,16 @@ function draw() {
   if ($("pdf")) $("pdf").onclick = () => window.print();
   if ($("ics")) $("ics").onclick = downloadIcs;
   if ($("mail")) $("mail").href = "mailto:" + encodeURIComponent(order.email || "") +
-    "?subject=" + encodeURIComponent("Квиток " + orderLabel(order.number) + " — " + m.title) +
-    "&body=" + encodeURIComponent(`${m.title}\n${dt}\n${[s.hall, s.location].filter(Boolean).join(" · ")}\n${seatsText(order.seats.map(x => x.code))}\nНомер замовлення: ${orderLabel(order.number)}`);
+    "?subject=" + encodeURIComponent(uiResources.text("auto.24180e996c") + orderLabel(order.number) + " — " + m.title) +
+    "&body=" + encodeURIComponent(`${m.title}\n${dt}\n${[s.hall, s.location].filter(Boolean).join(" · ")}\n${seatsText(order.seats.map(x => x.code))}${uiResources.text("auto.17e2ad421e")}${orderLabel(order.number)}`);
 
   if ($("cancel")) $("cancel").onclick = async () => {
-    if (!confirm("Скасувати бронювання?")) return;
+    if (!confirm(uiResources.text("auto.bf7c9e0b1e"))) return;
     try {
       await api(`/orders/${encodeURIComponent(num)}/cancel`, { method: "POST", body: JSON.stringify({ email: accessEmail || order.email }) });
-      toast("Бронювання скасовано");
+      toast(uiResources.text("auto.1ba19cde2d"));
       setTimeout(() => location.href = "profile.html", 900);
-    } catch (err) { toast("Не вдалося скасувати: " + err.message); }
+    } catch (err) { toast(uiResources.text("auto.6a7e3bb20d") + err.message); }
   };
 }
 
@@ -118,7 +119,7 @@ function downloadIcs() {
   const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pokaz Tinei//UA", "BEGIN:VEVENT",
     `UID:${order.number}@pokaz-tinei`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
     `SUMMARY:${esc2(m.title)}`, `LOCATION:${esc2([s.hall, s.location].filter(Boolean).join(" · "))}`,
-    `DESCRIPTION:${esc2(seatsText(order.seats.map(x => x.code)) + ". Замовлення " + orderLabel(order.number))}`,
+    `DESCRIPTION:${esc2(seatsText(order.seats.map(x => x.code)) + uiResources.text("auto.32de6f4d6f") + orderLabel(order.number))}`,
     "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/calendar" }));

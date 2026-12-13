@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Кінотеатр — Показ тіней</title>
+  <title>__UIR_9ed7a9bc5a__</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
 <main class="wrap">
-  <div class="page-head"><a class="back" href="index.html" aria-label="На головну">‹</a><h1 id="ttl">Кінотеатр</h1></div>
+  <div class="page-head"><a class="back" href="index.html" aria-label="__UIR_17f01be810__">‹</a><h1 id="ttl">__UIR_02b26ec96c__</h1></div>
   <div class="catalog-filters" id="filters"></div>
-  <div class="catalog" id="catalog"><p class="msg">Завантаження…</p></div>
+  <div class="catalog" id="catalog"><p class="msg">__UIR_cdf34a55ca__</p></div>
 </main>
 <div id="footer"></div>
 
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script src="catalog-filters.js"></script>
 <script>
@@ -23,7 +25,7 @@ header("films"); footer();
 
 const q = (new URLSearchParams(location.search).get("q") || "").trim().toLowerCase();
 const box = document.getElementById("catalog");
-if (q) document.getElementById("ttl").textContent = "Результати пошуку";
+if (q) document.getElementById("ttl").textContent = uiResources.text("auto.57e0c6a8de");
 
 const filters = document.getElementById("filters");
 const { clearFilters, dateKey, filterMovies, getGenres } = window.catalogFilters;
@@ -31,17 +33,16 @@ const { clearFilters, dateKey, filterMovies, getGenres } = window.catalogFilters
 Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
   const genres = getGenres(all);
   filters.innerHTML = `
-    <label>Жанр
-      <select id="genre-filter"><option value="">Усі жанри</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select>
+    <label>${uiResources.text("auto.4255443ef5")}<select id="genre-filter"><option value="">${uiResources.text("auto.ccfe1e64b9")}</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select>
     </label>
-    <label>Дата сеансу <input id="date-filter" type="date" min="${dateKey(new Date())}"></label>
-    <button id="reset-filters" class="btn dark" type="button">Скинути</button>`;
+    <label>${uiResources.text("auto.d75df58414")}<input id="date-filter" type="date" min="${dateKey(new Date())}"></label>
+    <button id="reset-filters" class="btn dark" type="button">${uiResources.text("auto.be109c5576")}</button>`;
 
   const genreFilter = document.getElementById("genre-filter");
   const dateFilter = document.getElementById("date-filter");
   const render = () => {
     if (all.length === 0) {
-      box.innerHTML = `<p class="msg">Фільмів поки немає.</p>`;
+      box.innerHTML = `<p class="msg">${uiResources.text("auto.d4e6d656b7")}</p>`;
       return;
     }
 
@@ -50,7 +51,7 @@ Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
       genre: genreFilter.value,
       date: dateFilter.value
     });
-    box.innerHTML = list.length ? list.map(m => filmCard(m, false)).join("") : `<p class="msg">Нічого не знайдено.</p>`;
+    box.innerHTML = list.length ? list.map(m => filmCard(m, false)).join("") : `<p class="msg">${uiResources.text("auto.87af61c537")}</p>`;
   };
 
   genreFilter.onchange = render;

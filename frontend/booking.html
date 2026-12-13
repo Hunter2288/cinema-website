@@ -3,21 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Бронювання — Показ тіней</title>
+  <title></title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
 <div id="header"></div>
-<main class="wrap" id="content"><p class="msg">Завантаження…</p></main>
+<main class="wrap" id="content"><p class="msg"></p></main>
 <div id="footer"></div>
 
 <script src="config.js"></script>
+<script src="ui-resources.js"></script>
+<script src="ui-resources.uk-UA.js"></script>
 <script src="app.js"></script>
 <script src="session-date-time.js"></script>
 <script src="seat-map-availability.js"></script>
 <script src="booking-rules.js"></script>
 <script>
 header("films"); footer();
+document.title = t("booking.title");
 
 const $ = id => document.getElementById(id);
 const { dayKey: sessionDayKey, formatDate: sessionDate, formatTime: sessionTime } = window.sessionDateTime;
@@ -34,7 +37,7 @@ let movie, sessions = [], session, taken = new Map(), type = "std", holdLeft = 0
 const stdPrice = () => Number(session.price);
 const vipPrice = () => vipSeatPrice(stdPrice());
 const seatPrice = c => isVipSeat(c) ? vipPrice() : stdPrice();
-const bookingPrice = value => `${Number(value).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} грн`;
+const bookingPrice = value => uiResources.money(value);
 const byTime = (a, b) => new Date(a.startTime) - new Date(b.startTime);
 
 (async () => {
@@ -48,7 +51,7 @@ const byTime = (a, b) => new Date(a.startTime) - new Date(b.startTime);
     movie = await api("/movies/" + movieId);
     sessions = all.filter(s => s.movieId === movieId && new Date(s.startTime) > new Date()).sort(byTime);
     if (!sessions.length) {
-      box.innerHTML = `<p class="msg">Для цього фільму поки немає сеансів. <a href="catalog.html" style="text-decoration:underline">До каталогу</a></p>`;
+      box.innerHTML = `<p class="msg">${t("booking.noSessions")} <a href="catalog.html" style="text-decoration:underline">${t("common.toCatalog")}</a></p>`;
       return;
     }
     session = sessions.find(s => s.id === sid) || sessions[0];
@@ -76,49 +79,49 @@ function draw() {
         <div class="loc" id="where"></div>
       </div></div>
 
-      <div class="card"><h3>Оберіть параметри</h3>
+      <div class="card"><h3>${t("booking.parameters")}</h3>
         <div class="params3">
-          <label class="f"><span>Дата</span><select id="dsel"></select></label>
-          <label class="f"><span>Час</span><select id="tsel"></select></label>
-          <label class="f"><span>Тип квитка</span><select id="ysel"></select></label>
+          <label class="f"><span>${t("booking.date")}</span><select id="dsel"></select></label>
+          <label class="f"><span>${t("booking.time")}</span><select id="tsel"></select></label>
+          <label class="f"><span>${t("booking.ticketType")}</span><select id="ysel"></select></label>
         </div>
       </div>
 
       <div class="card">
-        <div class="screen"></div><div class="scr-l">ЕКРАН</div>
+        <div class="screen"></div><div class="scr-l">${t("booking.screen")}</div>
         <div id="seats"></div>
         <div class="legend">
-          <span><i class="sw" style="background:#2a2b34"></i>Вільне</span>
-          <span><i class="sw" style="background:#d69e2e"></i>Заброньовано</span>
-          <span><i class="sw" style="background:#15161d;border:1px solid #444"></i>Оплачено</span>
+          <span><i class="sw" style="background:#2a2b34"></i>${t("booking.legend.free")}</span>
+          <span><i class="sw" style="background:#d69e2e"></i>${t("booking.legend.reserved")}</span>
+          <span><i class="sw" style="background:#15161d;border:1px solid #444"></i>${t("booking.legend.paid")}</span>
           <span><i class="sw" style="background:var(--red)"></i><span id="vipLeg">VIP</span></span>
-          <span><i class="sw" style="background:#fff"></i>Ваш вибір</span>
+          <span><i class="sw" style="background:#fff"></i>${t("booking.legend.selected")}</span>
         </div>
       </div>
 
-      <div class="card"><h3>Контакти для квитка</h3>
+      <div class="card"><h3>${t("booking.ticketContacts")}</h3>
         <div class="params2">
           <label class="f"><span>Email*</span><input id="email" type="email" placeholder="your@email.com" autocomplete="email" value="${esc(email)}"></label>
-          <label class="f"><span>Телефон*</span><input id="phone" type="tel" placeholder="+380 __ ___ __ __" autocomplete="tel" value="${esc(phone)}"></label>
+          <label class="f"><span>${t("booking.phone")}</span><input id="phone" type="tel" placeholder="${uiResources.text("common.phonePlaceholder")}" autocomplete="tel" value="${esc(uiResources.phone(phone))}"></label>
         </div>
-        <label class="check" style="margin-top:22px"><input type="checkbox" id="save"> Зберегти дані для наступних замовлень</label>
+        <label class="check" style="margin-top:22px"><input type="checkbox" id="save"> ${t("booking.saveContact")}</label>
       </div>
     </div>
 
     <aside class="card sum">
-      <h3>Підсумок бронювання</h3>
+      <h3>${t("booking.summary")}</h3>
       <dl>
-        <dt>Фільм</dt><dd id="s-film"></dd>
-        <dt>Дата</dt><dd id="s-date"></dd>
-        <dt>Час</dt><dd id="s-time"></dd>
-        <dt>Локація</dt><dd id="s-loc"></dd>
-        <dt>Місця</dt><dd id="s-seats"></dd>
-        <dt>Сервісний збір</dt><dd id="s-fee"></dd>
+        <dt>${t("booking.film")}</dt><dd id="s-film"></dd>
+        <dt>${t("booking.date")}</dt><dd id="s-date"></dd>
+        <dt>${t("booking.time")}</dt><dd id="s-time"></dd>
+        <dt>${t("booking.location")}</dt><dd id="s-loc"></dd>
+        <dt>${t("booking.seats")}</dt><dd id="s-seats"></dd>
+        <dt>${t("booking.serviceFee")}</dt><dd id="s-fee"></dd>
       </dl>
-      <div class="total"><span>Всього:</span><b id="s-total"></b></div>
+      <div class="total"><span>${t("booking.total")}</span><b id="s-total"></b></div>
       <div class="hold" id="hold" hidden></div>
-      <button class="btn" id="buy" disabled>Перейти до оплати</button>
-      <small>Місця утримуються 10 хвилин з моменту вибору</small>
+      <button class="btn" id="buy" disabled>${t("booking.pay")}</button>
+      <small>${t("booking.holdHint")}</small>
     </aside>
   </div>`;
 
@@ -137,7 +140,7 @@ function draw() {
     if (!b) return;
     const code = b.dataset.s;
     if (b.dataset.blocked === "true" && !ownedHolds.has(code)) {
-      toast(b.dataset.status === "Pending" ? "Місце вже заброньовано." : "Місце вже оплачено.");
+      toast(b.dataset.status === "Pending" ? t("booking.seat.reserved") : t("booking.seat.paid"));
       return;
     }
     if (b.disabled) return;
@@ -146,7 +149,7 @@ function draw() {
         await releaseSeat(session.id, code);
         selected.delete(code); ownedHolds.delete(code);
       } else {
-        if (!canAddSeat(selected.size)) { toast(`Максимум ${maxOrderSeats} місць за замовлення`); return; }
+        if (!canAddSeat(selected.size)) { toast(t("booking.maxSeats", { count: maxOrderSeats })); return; }
         const hold = await api("/tickets/holds", { method: "POST", body: JSON.stringify({ sessionId: session.id, seatNumber: code, holdToken }) });
         selected.add(code); ownedHolds.set(code, hold.expiresAt);
       }
@@ -162,8 +165,8 @@ function draw() {
 
   $("buy").onclick = async () => {
     const email = $("email").value.trim(), phone = $("phone").value.trim();
-    if (!emailOk(email)) { toast("Введіть коректний email"); $("email").focus(); return; }
-    if (!phoneOk(phone)) { toast("Введіть телефон у форматі +380 XX XXX XX XX"); $("phone").focus(); return; }
+    if (!emailOk(email)) { toast(t("booking.invalidEmail")); $("email").focus(); return; }
+    if (!phoneOk(phone)) { toast(uiResources.text("common.phoneError")); $("phone").focus(); return; }
     if ($("save").checked) localStorage.setItem("contact", JSON.stringify({ email, phone }));
     $("buy").disabled = true;
     try {
@@ -172,7 +175,7 @@ function draw() {
       sessionStorage.setItem("orderEmail:" + order.number, email);
       location.href = "payment.html?order=" + encodeURIComponent(order.number);
     } catch (err) {
-      toast(err.detail || "Не вдалося забронювати");
+      toast(err.detail || t("booking.bookingFailed"));
       await loadSession(session);
     }
   };
@@ -183,7 +186,7 @@ function fillDates() {
   const days = [...new Set(sessions.map(s => sessionDayKey(s.startTime)))];
   $("dsel").innerHTML = days.map(d => {
     const s = sessions.find(x => sessionDayKey(x.startTime) === d);
-    return `<option value="${d}" ${d === sessionDayKey(session.startTime) ? "selected" : ""}>${d === today ? "Сьогодні, " : ""}${sessionDate(s.startTime)}</option>`;
+    return `<option value="${d}" ${d === sessionDayKey(session.startTime) ? "selected" : ""}>${d === today ? t("booking.today") : ""}${sessionDate(s.startTime)}</option>`;
   }).join("");
   fillTimes();
 }
@@ -196,8 +199,8 @@ function fillTimes() {
 
 function fillTypes() {
   $("ysel").innerHTML =
-    `<option value="std" ${type === "std" ? "selected" : ""}>Стандарт · ${bookingPrice(stdPrice())}</option>` +
-    `<option value="vip" ${type === "vip" ? "selected" : ""}>VIP · ${bookingPrice(vipPrice())}</option>`;
+    `<option value="std" ${type === "std" ? "selected" : ""}>${t("booking.standard")} · ${bookingPrice(stdPrice())}</option>` +
+    `<option value="vip" ${type === "vip" ? "selected" : ""}>${t("booking.vip")} · ${bookingPrice(vipPrice())}</option>`;
   $("vipLeg").textContent = "VIP · " + bookingPrice(vipPrice());
 }
 
@@ -248,9 +251,9 @@ function renderSeats() {
   const seat = r => i => {
     const code = seatCode(r, i), vip = r === VIP_ROW, status = taken.get(code), mine = ownedHolds.has(code), blocked = status !== undefined && !mine, reserved = status === "Pending", off = vip !== vipOnly;
     const cls = ["seat", vip ? "vip" : "", reserved ? "reserved" : blocked ? "taken" : "", off && !blocked ? "dis" : "", selected.has(code) ? "sel" : ""].join(" ");
-    const state = reserved ? ", заброньовано" : blocked ? ", оплачено" : "";
+    const state = reserved ? `, ${t("common.status.reserved")}` : blocked ? `, ${t("common.status.paidShort")}` : "";
     return `<button class="${cls}" data-s="${code}" data-blocked="${blocked}" data-status="${status || ""}" ${off ? "disabled" : ""} aria-disabled="${blocked || off}" aria-pressed="${selected.has(code)}"
-      aria-label="Ряд ${r}, місце ${i}${vip ? ", VIP" : ""}${state}">${blocked ? "×" : i}</button>`;
+      aria-label="${t("booking.seatLabel", { row: r, seat: i, vip: vip ? t("booking.seat.vip") : "", status: state })}">${blocked ? "×" : i}</button>`;
   };
   $("seats").innerHTML = Array.from({ length: ROWS_N }, (_, k) => k + 1).map(r => `
     <div class="srow"><b>${r}</b>
