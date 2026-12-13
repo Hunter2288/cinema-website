@@ -62,6 +62,44 @@ public class CorporateRequestValidationTests
     }
 
     [Fact]
+    public async Task Create_ReturnsFieldSpecificValidationErrors()
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+        var request = Request(email: "invalid", guests: 501, phone: "bad") with
+        {
+            LocationType = "not-a-location",
+            EventType = "not-an-event"
+        };
+
+        var result = Assert.IsType<BadRequestObjectResult>(await Controller(fixture).Create(request, CancellationToken.None));
+        var problem = Assert.IsType<ValidationProblemDetails>(result.Value);
+        Assert.Contains(nameof(CreateCorporateRequest.Email), problem.Errors.Keys);
+        Assert.Contains(nameof(CreateCorporateRequest.Phone), problem.Errors.Keys);
+        Assert.Contains(nameof(CreateCorporateRequest.Guests), problem.Errors.Keys);
+        Assert.Contains(nameof(CreateCorporateRequest.LocationType), problem.Errors.Keys);
+        Assert.Contains(nameof(CreateCorporateRequest.EventType), problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Create_AcceptsCocoBirthdayAtRestaurantForThirtyFiveGuests()
+    {
+        await using var fixture = await SqliteAppDbFixture.CreateAsync();
+        fixture.Db.Movies.Add(new PokazTiney.Api.Models.Movie { Id = 6, Title = "Коко" });
+        await fixture.Db.SaveChangesAsync();
+        var desiredDate = DateTime.UtcNow.AddDays(14).Date.AddHours(18).ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+        var request = new CreateCorporateRequest(6, null, "restaurant", "", 35, "birthday",
+            "Тест API", "+380 50 123 45 67", "api-test@example.com", desiredDate, "Форма private.html");
+
+        var result = Assert.IsType<ObjectResult>(await Controller(fixture).Create(request, CancellationToken.None));
+
+        Assert.Equal(StatusCodes.Status201Created, result.StatusCode);
+        var saved = Assert.Single(fixture.Db.CorporateRequests);
+        Assert.Equal("Ресторан", saved.Location);
+        Assert.Equal(35, saved.GuestsCount);
+        Assert.Equal("День народження", saved.EventType);
+    }
+
+    [Fact]
     public async Task Create_PreventsAnonymousGuestFromClaimingAnAccount()
     {
         await using var fixture = await SqliteAppDbFixture.CreateAsync();
@@ -97,7 +135,7 @@ public class CorporateRequestValidationTests
 
     private static CreateCorporateRequest Request(string email = "guest@example.com", int guests = 20, int? userId = null,
         string phone = "+380 00 000 00 00") =>
-        new(null, userId, "cinema", null, guests, "private screening", "Guest Name", phone,
+        new(null, userId, "cinema", null, guests, "birthday", "Guest Name", phone,
             email, DateTime.Now.AddDays(2).ToString(CultureInfo.InvariantCulture), "Please call first");
 
     private sealed class TestEmailSender : IEmailSender

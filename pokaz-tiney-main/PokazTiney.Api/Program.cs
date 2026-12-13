@@ -67,19 +67,44 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+var configuredOrigins = builder.Configuration["ALLOWED_ORIGINS"];
+var allowedOrigins = string.IsNullOrWhiteSpace(configuredOrigins)
+    ? builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>()
+    : configuredOrigins.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+allowedOrigins = allowedOrigins.Select(origin => origin.Trim()).Where(origin => origin.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
 if (allowedOrigins.Any(origin => origin == "*"
     || !Uri.TryCreate(origin, UriKind.Absolute, out var uri)
     || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
-    || uri.AbsolutePath != "/"
+    || !string.Equals(origin, uri.GetLeftPart(UriPartial.Authority), StringComparison.Ordinal)
     || !string.IsNullOrEmpty(uri.Query)
     || !string.IsNullOrEmpty(uri.Fragment)))
-    throw new InvalidOperationException("Cors:AllowedOrigins must contain only explicit HTTP or HTTPS origins, without paths or wildcards.");
+    throw new InvalidOperationException("ALLOWED_ORIGINS must be comma-separated explicit HTTP or HTTPS origins without trailing slashes, paths, wildcards, or whitespace.");
+var allowedOriginSet = allowedOrigins.ToHashSet(StringComparer.Ordinal);
 
-builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .SetIsOriginAllowed(origin => allowedOriginSet.Contains(origin)
+        || (Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+            && uri.Scheme == Uri.UriSchemeHttp && uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)))
+    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+    .WithHeaders("Content-Type", "Authorization")));
 
 var app = builder.Build();
+
+// Keep CORS outside exception handling so all generated error responses retain CORS headers.
+app.UseCors();
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var exception = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+    if (exception is not null)
+        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ApiExceptionHandler")
+            .LogError(exception, "Unhandled API request failed.");
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await context.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+    {
+        Status = StatusCodes.Status500InternalServerError,
+        Title = "Не вдалося обробити запит. Спробуйте ще раз пізніше."
+    });
+}));
 
 if (app.Environment.IsStaging())
 {
@@ -106,7 +131,6 @@ if (app.Environment.IsProduction())
 app.UseHttpsRedirection();
 
 app.UseRouting();
-app.UseCors();
 app.UseMiddleware<ErrorRateMonitoringMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();

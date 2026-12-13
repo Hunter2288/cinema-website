@@ -28,7 +28,7 @@ const LOCS = {
   restaurant: [uiResources.text("auto.edfa5c3ccb"), uiResources.text("auto.1f551c7ebe")],
   custom: [uiResources.text("auto.15a512f766"), uiResources.text("auto.65d7fea598")],
 };
-const EVENTS = [uiResources.text("auto.56464ac583"), uiResources.text("auto.433faf07c6"), uiResources.text("auto.5864ba32f0"), uiResources.text("auto.f330a75c8e"), uiResources.text("auto.e6510ad6c7")];
+const EVENTS = [["birthday", uiResources.text("auto.56464ac583")], ["corporate", uiResources.text("auto.433faf07c6")], ["romantic-evening", uiResources.text("auto.5864ba32f0")], ["friends-party", uiResources.text("auto.f330a75c8e")], ["other", uiResources.text("auto.e6510ad6c7")]];
 const TIMES = Array.from({ length: 14 }, (_, i) => String(i + 10).padStart(2, "0") + ":00");
 const RST = { New: [uiResources.text("auto.2570e3ef66"), "pending"], UnderReview: [uiResources.text("auto.7800b76f3f"), "pending"], Confirmed: [uiResources.text("auto.af6ce9be25"), ""], Rejected: [uiResources.text("auto.0285c9b413"), "cancelled"] };
 
@@ -55,7 +55,7 @@ function rememberRequest(request) {
   }
 }
 
-const st = { movieId: null, movieTitle: "", loc: "", guests: "", event: EVENTS[0], time: "18:00" };
+const st = { movieId: null, movieTitle: "", loc: "", guests: "", event: EVENTS[0][0], time: "18:00" };
 let movies = [];
 const estimate = (loc, g) => (loc === "cinema" ? 4500 : loc === "restaurant" ? 6000 : 7500) + Math.max(0, (Number(g) || 0) - 20) * 50;
 const fmtD = v => v ? v.split("-").reverse().join(".") : "—";
@@ -90,7 +90,7 @@ function draw() {
       <div class="card" id="c3"><h3>${uiResources.text("auto.a2c0d1bbb0")}</h3>
         <div class="params2">
           <label class="f"><span>${uiResources.text("auto.abe9357df6")}</span><input id="guests" type="number" min="1" max="500"></label>
-          <label class="f"><span>${uiResources.text("auto.e160b97ab9")}</span><select id="event">${EVENTS.map(e => `<option>${e}</option>`).join("")}</select></label>
+          <label class="f"><span>${uiResources.text("auto.e160b97ab9")}</span><select id="event">${EVENTS.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
           <label class="f"><span>${uiResources.text("auto.4f214978a8")}</span><input id="name" autocomplete="name" value="${esc((USER && USER.name) || "")}"></label>
           <label class="f"><span>${uiResources.text("auto.81f605404e")}</span><input id="phone" type="tel" placeholder="+380 __ ___ __ __" value="${esc((USER && USER.phone) || "")}"></label>
           <label class="f" style="grid-column:1/-1"><span>Email*</span><input id="email" type="email" autocomplete="email" value="${esc((USER && USER.email) || "")}"></label>
@@ -153,7 +153,7 @@ function sync() {
   $("s-film").textContent = st.movieTitle || "—";
   $("s-loc").textContent = st.loc === "custom" ? ($("addr").value.trim() || LOCS.custom[0]) : st.loc ? LOCS[st.loc][0] : "—";
   $("s-guests").textContent = st.guests || "—";
-  $("s-event").textContent = st.event;
+  $("s-event").textContent = EVENTS.find(([value]) => value === st.event)?.[1] || "—";
   $("s-date").textContent = fmtD($("date").value);
   $("s-time").textContent = st.time;
   $("s-price").textContent = st.loc ? uiResources.text("auto.efd9eaf563") + price(estimate(st.loc, st.guests)) : "—";
@@ -189,10 +189,17 @@ async function send() {
     const token = r.statusToken ? `#statusToken=${encodeURIComponent(r.statusToken)}` : "";
     location.href = `private.html?done=${r.id}${token}`;
   } catch (err) {
-    const detail = String(err.detail || "").trim();
-    const message = detail || (err instanceof TypeError
-      ? "Не вдалося з’єднатися з сервером. Перевірте інтернет і спробуйте ще раз."
-      : err.message || uiResources.text("auto.48c42af933"));
+    const message = err.status === 400
+      ? (err.detail || "Перевірте правильність заповнення полів заявки.")
+      : err.status
+        ? (err.detail || `Сервер повернув помилку ${err.status}. Спробуйте ще раз пізніше.`)
+        : err.name === "TimeoutError" || err.name === "AbortError"
+          ? err.timeoutMs
+            ? `Сервер не відповів за ${Math.ceil(err.timeoutMs / 1000)} секунд. Спробуйте надіслати заявку ще раз.`
+            : "Сервер не відповів. Спробуйте надіслати заявку ще раз."
+          : err instanceof TypeError
+            ? "Не вдалося з’єднатися із сервером. Перевірте інтернет і спробуйте ще раз."
+            : (err.message || uiResources.text("auto.48c42af933"));
     toast(message);
     $("send").disabled = false;
   }

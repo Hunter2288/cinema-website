@@ -67,7 +67,7 @@ public class CorporateRequestFormTests
 
     private static CreateCorporateRequest Request(string email = "guest@example.com", string locationType = "cinema",
         string? address = null, string? comment = null, string? desiredDate = null) =>
-        new(null, null, locationType, address, 20, "private screening", "Guest Name", "+380 00 000 00 00",
+        new(null, null, locationType, address, 20, "birthday", "Guest Name", "+380 00 000 00 00",
             email, desiredDate ?? DateTime.Now.AddDays(2).ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), comment);
 
     private sealed class TestEmailSender : IEmailSender

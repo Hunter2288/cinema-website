@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using System.Text.RegularExpressions;
 
 namespace PokazTiney.Api.Data;
 
@@ -36,13 +37,14 @@ public sealed class StagingSqliteMigrationsSqlGenerator : SqliteMigrationsSqlGen
                 case AddCheckConstraintOperation check:
                     var safeTable = check.Table.Replace("\"", "\"\"", StringComparison.Ordinal);
                     var safeConstraint = check.Name.Replace("\"", "\"\"", StringComparison.Ordinal);
+                    var rowCheck = Regex.Replace(check.Sql, @"\[(?<column>[^\]]+)\]", "NEW.[${column}]");
                     sqliteOperations.Add(new SqlOperation
                     {
-                        Sql = $"CREATE TRIGGER \"{safeConstraint}_Insert\" BEFORE INSERT ON \"{safeTable}\" WHEN NOT ({check.Sql}) BEGIN SELECT RAISE(ABORT, '{check.Name}'); END;"
+                        Sql = $"CREATE TRIGGER \"{safeConstraint}_Insert\" BEFORE INSERT ON \"{safeTable}\" WHEN NOT ({rowCheck}) BEGIN SELECT RAISE(ABORT, '{check.Name}'); END;"
                     });
                     sqliteOperations.Add(new SqlOperation
                     {
-                        Sql = $"CREATE TRIGGER \"{safeConstraint}_Update\" BEFORE UPDATE ON \"{safeTable}\" WHEN NOT ({check.Sql}) BEGIN SELECT RAISE(ABORT, '{check.Name}'); END;"
+                        Sql = $"CREATE TRIGGER \"{safeConstraint}_Update\" BEFORE UPDATE ON \"{safeTable}\" WHEN NOT ({rowCheck}) BEGIN SELECT RAISE(ABORT, '{check.Name}'); END;"
                     });
                     continue;
                 case DropCheckConstraintOperation check:

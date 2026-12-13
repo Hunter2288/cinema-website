@@ -17,21 +17,50 @@ const USER = currentUser();
 const USER_ID = USER ? USER.id : null;
 
 // ---------- запити ----------
-async function api(path, options) {
+async function api(path, options = {}) {
   const token = USER && USER.accessToken;
+  const method = String(options.method || "GET").toUpperCase();
+  const attempts = method === "GET" ? 2 : 1;
   const headers = {
     ...(options && options.body ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options && options.headers ? options.headers : {}),
   };
-  const res = await fetch(API + path, {
-    ...options,
-    headers,
-  });
+  let res;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutMs = method === "GET" ? 35000 : 70000;
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      res = await fetch(API + path, { ...options, method, headers, signal: options.signal || controller.signal });
+      if (attempt + 1 < attempts && [502, 503, 504].includes(res.status)) {
+        await res.body?.cancel();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        continue;
+      }
+      break;
+    } catch (error) {
+      if (attempt + 1 >= attempts || (error.name !== "TypeError" && error.name !== "AbortError")) {
+        if (controller.signal.aborted) {
+          const timeoutError = new Error(`The server did not respond within ${timeoutMs / 1000} seconds.`);
+          timeoutError.name = "TimeoutError";
+          timeoutError.timeoutMs = timeoutMs;
+          throw timeoutError;
+        }
+        throw error;
+      }
+    } finally { clearTimeout(timeout); }
+  }
   if (!res.ok) {
-    let detail = "";
-    try { detail = (await res.text()).slice(0, 200); } catch {}
-    const err = new Error(t("common.apiError", { status: res.status, detail: detail ? `: ${detail}` : "" }));
+    const raw = await res.text().catch(() => "");
+    let payload;
+    try { payload = raw ? JSON.parse(raw) : null; } catch { payload = null; }
+    const fieldLabels = { MovieId: "Фільм", Name: "Ім’я", Phone: "Телефон", Email: "Email", Guests: "Кількість гостей", LocationType: "Локація", Address: "Адреса", EventType: "Тип заходу", DesiredDate: "Дата й час" };
+    const fieldErrors = payload?.errors && typeof payload.errors === "object"
+      ? Object.entries(payload.errors).flatMap(([field, messages]) => (Array.isArray(messages) ? messages : [messages]).map(message => `${fieldLabels[field] || field}: ${message}`)).join("\n")
+      : "";
+    const detail = fieldErrors || payload?.detail || payload?.title || (typeof payload === "string" ? payload : raw).slice(0, 1000);
+    const err = new Error(detail || t("common.apiError", { status: res.status, detail: "" }));
     err.status = res.status; err.detail = detail;
     throw err;
   }
