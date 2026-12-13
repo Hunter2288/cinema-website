@@ -35,6 +35,10 @@ const { clearFilters, dateKey, filterMovies, getGenres } = window.catalogFilters
 
 Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
   const genres = getGenres(all);
+  const recommendations = all.filter(movie => movie.publicationStatus !== "Draft").slice()
+    .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)
+      || (Date.parse(b.releaseDate || "") || 0) - (Date.parse(a.releaseDate || "") || 0)
+      || a.id - b.id).slice(0, 4);
   filters.innerHTML = `
     <label>${uiResources.text("auto.4255443ef5")}<select id="genre-filter"><option value="">${uiResources.text("auto.ccfe1e64b9")}</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select>
     </label>
@@ -61,7 +65,7 @@ Promise.all([api("/movies"), api("/sessions")]).then(([all, sessions]) => {
         <p>Спробуйте змінити запит або вибрати інший жанр.</p>
         <a class="btn" href="catalog.html">Переглянути всі фільми</a>
       </div>
-      ${all.length ? `<section class="recommendations"><h2>Можливо, вам сподобається</h2><div class="recommendation-grid">${all.slice(0, 4).map(m => filmCard(m, false)).join("")}</div></section>` : ""}`;
+      ${recommendations.length ? `<section class="recommendations"><h2>Можливо, вам сподобається</h2><div class="recommendation-grid">${recommendations.map(m => filmCard(m, false)).join("")}</div></section>` : ""}`;
   };
 
   genreFilter.onchange = render;
