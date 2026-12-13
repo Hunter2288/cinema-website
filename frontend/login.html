@@ -8,8 +8,6 @@
   <link rel="stylesheet" href="login.css">
 </head>
 <body>
-  <div class="login-bg" aria-hidden="true"></div>
-
   <header class="bar">
     <a class="brand" href="index.html"><img src="images/logo.png" alt="" onerror="this.remove()"><span>__UIR_5fc4c894f0__</span></a>
     <a class="back" href="index.html">__UIR_9f018e1899__</a>
@@ -23,11 +21,16 @@
       </div>
 
       <form id="login" class="on" role="tabpanel" aria-labelledby="login-tab" novalidate>
-        <div class="field"><label class="l" for="l-email">Email</label><input id="l-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
+        <div class="field">
+          <label class="l" for="l-email">Email</label>
+          <div class="field-control"><input id="l-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
+        </div>
         <div class="field">
           <label class="l" for="l-pass">__UIR_cb1a2074b3__</label>
-          <input id="l-pass" type="password" placeholder="__UIR_2dc800c0ed__" autocomplete="current-password">
-          <button type="button" class="eye" data-eye="l-pass" aria-label="__UIR_440880227a__"></button>
+          <div class="field-control actionable">
+            <input id="l-pass" type="password" placeholder="__UIR_2dc800c0ed__" autocomplete="current-password">
+            <button type="button" class="eye" data-eye="l-pass" aria-label="__UIR_440880227a__"></button>
+          </div>
         </div>
         <div class="row">
           <label class="chk"><input type="checkbox" id="remember"> __UIR_53577b289a__</label>
@@ -43,18 +46,31 @@
       <form id="register" role="tabpanel" aria-labelledby="register-tab" novalidate>
         <h2>__UIR_780dee79c5__</h2>
         <p class="lead">__UIR_9dbb73e3e5__</p>
-        <div class="field"><label class="l" for="r-name">__UIR_1fa90de1c8__</label><input id="r-name" type="text" placeholder="__UIR_1959fbf06b__" autocomplete="name"></div>
-        <div class="field"><label class="l" for="r-phone">__UIR_822f9fd9ba__</label><input id="r-phone" type="tel" placeholder="+380 __ ___ __ __" autocomplete="tel"></div>
-        <div class="field"><label class="l" for="r-email">Email</label><input id="r-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
+        <div class="field">
+          <label class="l" for="r-name">__UIR_1fa90de1c8__</label>
+          <div class="field-control"><input id="r-name" type="text" placeholder="__UIR_1959fbf06b__" autocomplete="name"></div>
+        </div>
+        <div class="field">
+          <label class="l" for="r-phone">__UIR_822f9fd9ba__</label>
+          <div class="field-control"><input id="r-phone" type="tel" placeholder="+380 __ ___ __ __" autocomplete="tel"></div>
+        </div>
+        <div class="field">
+          <label class="l" for="r-email">Email</label>
+          <div class="field-control"><input id="r-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
+        </div>
         <div class="field">
           <label class="l" for="r-pass">__UIR_cb1a2074b3__</label>
-          <input id="r-pass" type="password" minlength="8" placeholder="__UIR_a9a454f4b0__" autocomplete="new-password">
-          <button type="button" class="eye" data-eye="r-pass" aria-label="__UIR_440880227a__"></button>
+          <div class="field-control actionable">
+            <input id="r-pass" type="password" minlength="8" placeholder="__UIR_a9a454f4b0__" autocomplete="new-password">
+            <button type="button" class="eye" data-eye="r-pass" aria-label="__UIR_440880227a__"></button>
+          </div>
         </div>
         <div class="field">
           <label class="l" for="r-pass2">__UIR_5a5dbb5a5d__</label>
-          <input id="r-pass2" type="password" placeholder="__UIR_5a5dbb5a5d__" autocomplete="new-password">
-          <button type="button" class="eye" data-eye="r-pass2" aria-label="__UIR_440880227a__"></button>
+          <div class="field-control actionable">
+            <input id="r-pass2" type="password" placeholder="__UIR_5a5dbb5a5d__" autocomplete="new-password">
+            <button type="button" class="eye" data-eye="r-pass2" aria-label="__UIR_440880227a__"></button>
+          </div>
         </div>
         <label class="terms"><input type="checkbox" id="r-terms"> __UIR_8be4b5f73a__</label>
         <div class="msg" id="r-err" role="alert"></div>
@@ -66,7 +82,7 @@
 
     <footer class="login-foot">
       <nav class="links"><a href="index.html">__UIR_53b09cdc64__</a><a href="index.html">__UIR_a398555ccc__</a><a href="index.html">__UIR_dca43e30fc__</a></nav>
-      <p class="copy">© 2026 Показ тіней. Усі права захищено.</p>
+      <p class="copy">__UIR_1814e13a6b__</p>
     </footer>
   </main>
 
