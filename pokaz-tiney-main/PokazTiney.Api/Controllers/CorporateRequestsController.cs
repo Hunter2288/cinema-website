@@ -92,7 +92,8 @@ public class CorporateRequestsController : ControllerBase
         if (dto.Guests < 1 || dto.Guests > 500) return BadRequest("Кількість гостей має бути від 1 до 500.");
         if (type != "cinema" && type != "restaurant" && type != "custom") return BadRequest("Оберіть локацію.");
         if (type == "custom" && string.IsNullOrWhiteSpace(dto.Address)) return BadRequest("Вкажіть адресу проведення.");
-        if (!DateTime.TryParse(dto.DesiredDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when) || when <= DateTime.Now)
+        if (!DateTime.TryParse(dto.DesiredDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when)
+            || !CorporateRequestDateValidator.IsInFuture(when, DateTime.UtcNow))
             return BadRequest("Оберіть дату й час у майбутньому.");
 
         string? movieTitle = null;
