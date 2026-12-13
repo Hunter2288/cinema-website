@@ -307,17 +307,23 @@ button:focus-visible {
 /* Login screen aligned with the supplied 1440 x 791 design. */
 body {
   min-height: 100vh;
-  background: #09090d;
+  background:
+    radial-gradient(900px 700px at 0% 8%, rgba(150, 20, 30, .5), transparent 60%),
+    radial-gradient(1000px 800px at 100% 55%, rgba(20, 40, 150, .45), transparent 60%),
+    radial-gradient(900px 600px at 0% 100%, rgba(130, 20, 30, .35), transparent 60%),
+    #0a0a0f;
+  background-attachment: fixed;
   color: #f5f5f5;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
 }
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar { display: none; }
 .login-bg {
-  background:
-    radial-gradient(ellipse 58% 70% at 4% 100%, rgba(130, 19, 34, .34), transparent 72%),
-    radial-gradient(ellipse 62% 82% at 100% 8%, rgba(22, 34, 143, .3), transparent 72%),
-    linear-gradient(rgba(7, 7, 12, .78), rgba(7, 7, 12, .9)),
-    url("images/bg-oppenheimer.jpg") center 42% / cover no-repeat,
-    #09090d;
+  background: transparent;
+  filter: none;
 }
 header.bar {
   height: 80px;
