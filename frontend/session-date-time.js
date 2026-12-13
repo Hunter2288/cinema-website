@@ -22,8 +22,18 @@
     return `${values.year}-${values.month}-${values.day}`;
   }
 
+  function sessionsForDay(sessions, date) {
+    return sessions.filter(session => dayKey(session.startTime) === date);
+  }
+
+  function sessionById(sessions, id) {
+    return sessions.find(session => session.id === Number(id)) || null;
+  }
+
   return {
     dayKey,
+    sessionsForDay,
+    sessionById,
 
     formatDate(value) {
       return new Date(value).toLocaleDateString("uk-UA", {
